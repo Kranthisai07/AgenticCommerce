@@ -1,0 +1,23 @@
+# policies/retrieval_agent.yaml
+agent_type: retrieval
+allowed_tools:
+  vector_memory:
+    tools: [search_similar]        # read-only
+  http:
+    tools: [http_get]
+    allowed_domains:
+      - "arxiv.org"
+      - "wikipedia.org"
+      - "api.semanticscholar.org"
+      - "httpbin.org"
+  logging:
+    tools: [log_event]
+blocked_tools:
+  - write_file
+  - delete_file
+  - execute
+  - upsert_embedding             # retrieval cannot write to vector store
+  - http_post
+rate_limits:
+  http_requests_per_minute: 20
+  vector_searches_per_minute: 100

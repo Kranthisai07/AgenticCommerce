@@ -1,0 +1,8 @@
+# policies/planning_agent.yaml
+agent_type: planning
+allowed_tools:
+  logging:
+    tools: [log_event]
+# Planning agent uses LLM only — no tool access needed
+blocked_tools: ["*"]
+rate_limits: {}

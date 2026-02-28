@@ -1,0 +1,17 @@
+# policies/safety_agent.yaml
+# Safety agent has read-only access — it reviews, never executes.
+# This prevents a compromised Safety agent from causing damage.
+agent_type: safety
+allowed_tools:
+  logging:
+    tools: [log_event, get_logs]
+  database:
+    tools: [query]                  # can read audit trail
+blocked_tools:
+  - write_file
+  - delete_file
+  - execute
+  - http_post
+  - upsert_embedding
+rate_limits:
+  queries_per_minute: 30

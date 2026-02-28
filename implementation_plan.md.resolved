@@ -1,0 +1,170 @@
+# AgentOS — MCP Integration Sprint
+
+Build all stub components so the primary novelty claim (real MCP-native tool calls) is live.
+The kernel [_execute_mcp_call()](file:///d:/Agent%20OS/src/agentos/kernel/kernel.py#373-399) already expects `client.call_tool(name, args)` — we need real clients backed by real FastMCP servers.
+
+## Proposed Changes
+
+---
+
+### MCP Servers (`src/agentos/mcp_servers/`)
+
+#### [MODIFY] [base_server.py](file:///d:/Agent%20OS/src/agentos/mcp_servers/base_server.py)
+Shared utilities: `resolve_sandbox_path(path, sandbox_root)` — resolves path, raises `ValueError` on traversal. Imported by all other servers.
+
+#### [MODIFY] [filesystem_server.py](file:///d:/Agent%20OS/src/agentos/mcp_servers/filesystem_server.py)
+`FastMCP("filesystem")` with tools:
+- `read_file(path)` — sandbox-resolved, returns file content as string
+- `write_file(path, content)` — creates parent dirs, writes text
+- `list_directory(path)` — returns JSON array of `{name, type, size}` entries
+- `move_file(src, dst)` — both paths sandbox-resolved
+- `delete_file(path)` — sandbox-resolved (never reaches here in practice — blocked by firewall)
+
+#### [MODIFY] [http_server.py](file:///d:/Agent%20OS/src/agentos/mcp_servers/http_server.py)
+`FastMCP("http")` with:
+- `http_get(url, headers?)` — validates domain against allowlist, caps response to `HTTP_MAX_RESPONSE_KB`
+- `http_post(url, body, headers?)` — same domain check, returns status + response body
+
+Domain allowlist is a compile-time constant. Timeout is `HTTP_REQUEST_TIMEOUT_S` from settings.
+
+#### [MODIFY] [vector_server.py](file:///d:/Agent%20OS/src/agentos/mcp_servers/vector_server.py)
+`FastMCP("vector_memory")` wrapping `L2VectorStore`:
+- `upsert_embedding(task_id, entry_id, text, metadata?)` → `l2.upsert()`
+- `search_similar(task_id, query, top_k?, min_similarity?)` → `l2.search()`, returns JSON list
+- `collection_size(task_id)` → `l2.collection_size()`
+
+Server holds a reference to the shared `L2VectorStore` instance (injected at startup).
+
+#### [MODIFY] [database_server.py](file:///d:/Agent%20OS/src/agentos/mcp_servers/database_server.py)
+`FastMCP("database")` wrapping `L3StructuredStore`:
+- `query(sql, params?)` → `l3.query()` (read-only SELECT guard already in place)
+- `write_audit(record_json)` → `l3.write_tool_audit()`
+- `get_task_state(task_id)` → `l3.read_task_state()`
+
+#### [MODIFY] [logging_server.py](file:///d:/Agent%20OS/src/agentos/mcp_servers/logging_server.py)
+`FastMCP("logging")` with:
+- `log_event(event, **kwargs)` → emits a `KernelEvent` via injected `MetricsCollector`
+
+---
+
+### In-Process MCP Client Bridge (`src/agentos/kernel/`)
+
+#### [NEW] [mcp_client.py](file:///d:/Agent%20OS/src/agentos/kernel/mcp_client.py)
+`InProcessMCPClient` — wraps a FastMCP server instance and exposes `call_tool(name, args) -> ToolResult`. 
+FastMCP servers have a `._tool_manager` or can call tools directly as Python coroutines. We'll call `server.call_tool(name, arguments=args)` which FastMCP provides on the `FastMCP` object. This keeps the MCP protocol semantics (JSON-serializable args/results) without requiring a network socket — valid for an in-process MVP that demonstrates the protocol boundary exists.
+
+#### [MODIFY] [kernel.py](file:///d:/Agent%20OS/src/agentos/kernel/kernel.py)
+Update `start()` to:
+1. Instantiate each `FastMCP` server with references to shared L2/L3/metrics
+2. Wrap each in `InProcessMCPClient`
+3. Call `self.register_mcp_client(server_name, client)` for each
+
+---
+
+### Remaining Agents (`src/agentos/agents/`)
+
+#### [MODIFY] [retrieval_agent.py](file:///d:/Agent%20OS/src/agentos/agents/retrieval_agent.py)
+Full implementation:
+1. Search L2 via `tool_call("vector_memory", "search_similar", {...})`
+2. Optionally: `tool_call("http", "http_get", {"url": ...})` for web context
+3. Write results to L1 via `write_context()`
+4. Return structured context dict
+
+#### [MODIFY] [reasoning_agent.py](file:///d:/Agent%20OS/src/agentos/agents/reasoning_agent.py)
+Full implementation:
+1. Read context from L1/L2 (`read_context()`)
+2. Call `self.llm()` with analysis prompt and retrieved context
+3. Write synthesized conclusion to L1
+4. Return `{"conclusion": ..., "confidence": ...}`
+
+#### [MODIFY] [execution_agent.py](file:///d:/Agent%20OS/src/agentos/agents/execution_agent.py)
+Full implementation with Safety gate:
+1. Read plan from L1 (written by planning agent)
+2. For each action in plan: `tool_call(server, name, args)` — kernel handles PENDING routing to Safety
+3. Write results to L1 after each tool call
+4. Return `{"actions_taken": [...], "results": [...]}`
+
+---
+
+### Task Pipeline Wiring (`backend/routers/tasks.py`)
+
+#### [MODIFY] [tasks.py](file:///d:/Agent%20OS/backend/routers/tasks.py)
+After `kernel.l3.create_task(...)`:
+1. Spawn a Safety agent (always first — priority 0)
+2. Spawn a Planning agent
+3. Instantiate agent objects and launch `asyncio.create_task(agent.run(payload))`
+4. Return 202 immediately (task runs in background)
+
+Also update `AgentKernel` to expose a factory method `make_agent(record, kernel)` so the router doesn't import agent classes directly.
+
+---
+
+### Memory Layer Completion
+
+#### [MODIFY] [l4_cold.py](file:///d:/Agent%20OS/src/agentos/memory/l4_cold.py)
+`L4ColdStore`:
+- `archive(records: list[dict])` — appends JSON lines to `cold_dir/YYYY-MM-DD.jsonl`
+- `read(date_str)` — reads a day's archive as list of dicts
+- `list_archives()` — returns sorted list of archive file dates
+
+#### [MODIFY] [promoter.py](file:///d:/Agent%20OS/src/agentos/memory/promoter.py)
+`MemoryPromoter` — background coroutine:
+- Runs every `N` seconds (configurable)
+- Calls `l3.query(SELECT * FROM tool_audit WHERE timestamp < cutoff)` and archives to L4
+
+---
+
+### Integration Tests (`tests/integration/`)
+
+#### [NEW] [test_mcp_servers.py](file:///d:/Agent%20OS/tests/integration/test_mcp_servers.py)
+Tests exercising each MCP server directly (no kernel):
+- Filesystem: write + read + list + traversal rejection
+- HTTP: get returns content, disallowed domain raises/errors
+- Vector: upsert + search returns results
+- Database: query returns rows, write_audit inserts
+- Logging: log_event doesn't raise
+
+#### [NEW] [test_full_pipeline.py](file:///d:/Agent%20OS/tests/integration/test_full_pipeline.py)
+End-to-end test using a real kernel (mocked LLM):
+- Start kernel → create task → verify L3 record created
+- Spawn Planning + Safety + Execution agents
+- Execution calls `filesystem.read_file` → verify APPROVE → verify audit record in L3
+- Terminate agents → verify L1→L2 promotion happened
+
+---
+
+## Verification Plan
+
+### Automated Tests
+
+Run existing unit tests first to confirm baseline:
+```
+cd "d:\Agent OS"
+python -m pytest tests/unit/ -v
+```
+
+Run new integration tests (requires no external services — L2 uses local ChromaDB, L3 uses aiosqlite):
+```
+cd "d:\Agent OS"
+python -m pytest tests/integration/ -v
+```
+
+Run full test suite:
+```
+cd "d:\Agent OS"
+python -m pytest tests/ -v --tb=short
+```
+
+### Manual Smoke Test (FastAPI server)
+
+1. Start the server: `cd "d:\Agent OS" && python -m uvicorn backend.main:app --reload --port 8000`
+2. Health check: `curl http://localhost:8000/health` → should return `{"status":"ok","kernel_running":true}`
+3. Create a task:
+   ```
+   curl -X POST http://localhost:8000/api/v1/tasks/ \
+     -H "Content-Type: application/json" \
+     -d '{"description": "Write hello world to a file"}'
+   ```
+4. Get task status + metrics: `curl http://localhost:8000/api/v1/tasks/{task_id}`
+5. Check audit trail: `curl http://localhost:8000/api/v1/tasks/{task_id}/audit`
+6. Check firewall stats: `curl http://localhost:8000/api/v1/agents/firewall/stats`

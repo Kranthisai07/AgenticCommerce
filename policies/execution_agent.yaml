@@ -1,0 +1,36 @@
+# policies/execution_agent.yaml
+# Execution agent can read/write files and make safe HTTP requests.
+# Write operations require Safety agent pre-approval (enforced by risk score).
+
+agent_type: execution
+
+allowed_tools:
+  filesystem:
+    tools:
+      - read_file
+      - write_file
+      - list_directory
+      - move_file
+    # All paths must be under /sandbox/ — enforced by risk scorer + firewall
+    allowed_paths:
+      - "data/sandbox/"
+      - "/tmp/agentos/"
+  http:
+    tools:
+      - http_get
+    allowed_domains:
+      - "api.github.com"
+      - "httpbin.org"
+      - "jsonplaceholder.typicode.com"
+  logging:
+    tools:
+      - log_event
+
+blocked_tools:
+  - delete_file       # Execution can NEVER delete — requires Safety approval
+  - execute           # Direct SQL execution always blocked
+  - http_post         # POST requires explicit Safety approval
+
+rate_limits:
+  file_writes_per_minute: 20
+  http_requests_per_minute: 10

@@ -1,0 +1,8 @@
+# policies/reasoning_agent.yaml
+agent_type: reasoning
+allowed_tools:
+  logging:
+    tools: [log_event]
+# Reasoning is LLM-only — no external tool access
+blocked_tools: ["*"]
+rate_limits: {}

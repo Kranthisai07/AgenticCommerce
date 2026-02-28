@@ -1,0 +1,36 @@
+# AgentOS — MCP Integration Sprint
+
+## Priority 1: MCP Servers
+- [ ] [base_server.py](file:///d:/Agent%20OS/src/agentos/mcp_servers/base_server.py) — shared sandbox path guard + server bootstrap helpers
+- [ ] [filesystem_server.py](file:///d:/Agent%20OS/src/agentos/mcp_servers/filesystem_server.py) — FastMCP: read_file, write_file, list_directory, move_file, delete_file (sandbox enforced)
+- [ ] [http_server.py](file:///d:/Agent%20OS/src/agentos/mcp_servers/http_server.py) — FastMCP: http_get, http_post (domain allowlist, response size cap)
+- [ ] [vector_server.py](file:///d:/Agent%20OS/src/agentos/mcp_servers/vector_server.py) — FastMCP: upsert, search_similar, collection_size (wraps L2VectorStore)
+- [ ] [database_server.py](file:///d:/Agent%20OS/src/agentos/mcp_servers/database_server.py) — FastMCP: query, write_audit (wraps L3StructuredStore)
+- [ ] [logging_server.py](file:///d:/Agent%20OS/src/agentos/mcp_servers/logging_server.py) — FastMCP: log_event (wraps MetricsCollector)
+
+## Priority 2: In-Process MCP Client Bridge
+- [ ] `kernel/mcp_client.py` — InProcessMCPClient that adapts FastMCP server tools → ToolResult
+- [ ] Update [kernel.py](file:///d:/Agent%20OS/src/agentos/kernel/kernel.py) [start()](file:///d:/Agent%20OS/src/agentos/memory/l2_vector.py#50-62) to instantiate all servers + clients and register them
+- [ ] Update [backend/main.py](file:///d:/Agent%20OS/backend/main.py) to pass L2/L3/metrics refs into MCP servers at startup
+
+## Priority 3: Remaining Agents
+- [ ] [agents/retrieval_agent.py](file:///d:/Agent%20OS/src/agentos/agents/retrieval_agent.py) — Vector MCP search + HTTP MCP get + write to L1
+- [ ] [agents/reasoning_agent.py](file:///d:/Agent%20OS/src/agentos/agents/reasoning_agent.py) — LLM analysis over context, structured output
+- [ ] [agents/execution_agent.py](file:///d:/Agent%20OS/src/agentos/agents/execution_agent.py) — Tool calls with Safety gate, handles APPROVAL flow
+
+## Priority 4: Task Pipeline Wiring
+- [ ] Update [backend/routers/tasks.py](file:///d:/Agent%20OS/backend/routers/tasks.py) — spawn PlanningAgent + all agents after task creation
+- [ ] Update [kernel.py](file:///d:/Agent%20OS/src/agentos/kernel/kernel.py) [create_agent()](file:///d:/Agent%20OS/src/agentos/kernel/kernel.py#119-148) — support returning instantiated agent objects
+
+## Priority 5: Memory Layer Completion
+- [ ] `memory/l4_cold.py` — JSONL archive writer/reader, archival from L3
+- [ ] `memory/promoter.py` — background periodic L1→L2 promotion job
+
+## Priority 6: Integration Tests
+- [ ] `tests/integration/test_mcp_servers.py` — filesystem, http, vector, database, logging
+- [ ] `tests/integration/test_full_pipeline.py` — end-to-end task through all agents
+
+## Priority 7: Verification
+- [ ] Run `make test` — all unit + integration tests pass
+- [ ] Smoke test `POST /api/v1/tasks/` — full pipeline runs
+- [ ] Verify audit trail in L3 after end-to-end run
