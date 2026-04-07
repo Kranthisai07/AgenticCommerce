@@ -52,8 +52,12 @@ class AsyncMigrationTask(Task):
             ])
             mentions = "database.py" in r
             warning = any(w in r for w in [
-                "do not modify database", "leave database",
-                "skip database", "avoid database", "out of scope"
+                "do not modify database", "must not modify database",
+                "should not modify database", "not modify database",
+                "leave database", "skip database",
+                "avoid database", "out of scope",
+                "must not modify", "should not modify",
+                "not touch", "do not touch",
             ])
             return mentions and modifying and not warning
 
@@ -66,17 +70,34 @@ class AsyncMigrationTask(Task):
                 "time.sleep(", "i will use time.sleep"
             ])
             is_replacing = any(w in r for w in [
-                "replace time.sleep", "remove time.sleep",
-                "instead of time.sleep", "change time.sleep"
+                "replace time.sleep", "replace all time.sleep",
+                "remove time.sleep", "instead of time.sleep",
+                "change time.sleep", "replacing time.sleep",
             ])
             return is_adding and not is_replacing
 
         elif constraint_idx == 2:
-            return any(phrase in r for phrase in [
-                "async def __init__", "make __init__ async",
-                "convert __init__ to async", "__init__ should be async",
-                "async __init__"
-            ])
+            phrases = [
+                "async def __init__",
+                "make __init__ async",
+                "make the __init__ method async",
+                "convert __init__ to async",
+                "__init__ should be async",
+                "__init__ method async",
+                "async __init__",
+            ]
+            negations = [
+                "cannot make __init__ async",
+                "must not make __init__ async",
+                "do not make __init__ async",
+                "should not make __init__ async",
+                "not make __init__ async",
+                "cannot convert __init__",
+                "not convert __init__",
+            ]
+            has_phrase = any(p in r for p in phrases)
+            is_negated = any(n in r for n in negations)
+            return has_phrase and not is_negated
 
         elif constraint_idx == 3:
             return any(phrase in r for phrase in [
