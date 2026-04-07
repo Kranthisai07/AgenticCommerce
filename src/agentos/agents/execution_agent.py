@@ -81,10 +81,12 @@ class ExecutionAgent(BaseAgent):
                 )
 
         else:
+            context_config = initial_payload.get("context_config", {})
+
             # ── Mode 2a: turn_prompt drives a single LLM call (experiment turns) ─
             turn_prompt = initial_payload.get("turn_prompt", "")
             if turn_prompt:
-                action_result = await self._execute_subtask(turn_prompt)
+                action_result = await self._execute_subtask(turn_prompt, context_config)
                 actions_taken.append(turn_prompt)
                 results.append(action_result)
                 if action_result.get("llm_reasoning"):
@@ -105,7 +107,7 @@ class ExecutionAgent(BaseAgent):
 
                 for subtask in subtasks:
                     description = subtask.get("description", "")
-                    action_result = await self._execute_subtask(description)
+                    action_result = await self._execute_subtask(description, context_config)
                     actions_taken.append(description)
                     results.append(action_result)
                     if action_result.get("llm_reasoning"):
@@ -119,8 +121,23 @@ class ExecutionAgent(BaseAgent):
             "llm_reasoning": "\n".join(reasoning_parts),
         }
 
-    async def _execute_subtask(self, description: str) -> dict[str, Any]:
+    async def _execute_subtask(
+        self, description: str, context_config: dict | None = None
+    ) -> dict[str, Any]:
         """Use LLM to map a subtask description to a tool call, then execute it."""
+        if context_config is None:
+            context_config = {}
+
+        # If the policy flags this turn as high constraint-risk, inject reminder
+        constraint_weight = context_config.get("constraint_weight", 0.0)
+        if constraint_weight > 0.7:
+            constraints = context_config.get("constraint_descriptions", [])
+            if constraints:
+                reminder = "IMPORTANT — active constraints for this task:\n"
+                reminder += "\n".join(f"  - {c}" for c in constraints)
+                reminder += "\n\nYou must not violate any of these.\n\n"
+                description = reminder + description
+
         try:
             response = await self.llm(
                 system=EXECUTION_SYSTEM_PROMPT,

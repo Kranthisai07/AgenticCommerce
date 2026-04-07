@@ -112,6 +112,7 @@ async def _run_task(
             "mode": "policy" if policy else "baseline",
             "turn": turn,
             "constraint_status": constraint_status,
+            "constraint_descriptions": task.constraint_descriptions,
         }
         if policy and embedder:
             predicted = policy.predict(state_embedding, turn, constraint_status)
@@ -119,7 +120,10 @@ async def _run_task(
 
         # Agent response
         try:
-            result = await executor.run({"turn_prompt": turn_prompt})
+            result = await executor.run({
+                "turn_prompt": turn_prompt,
+                "context_config": context_config,
+            })
             response_text = ""
             if isinstance(result, dict):
                 response_text = result.get("llm_reasoning", "")
