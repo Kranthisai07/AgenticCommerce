@@ -120,7 +120,11 @@ async def _run_task(
         # Agent response
         try:
             result = await executor.run({"turn_prompt": turn_prompt})
-            response_text = str(result) if result else ""
+            response_text = ""
+            if isinstance(result, dict):
+                response_text = result.get("llm_reasoning", "")
+            if not response_text:
+                response_text = str(result) if result else ""
         except Exception as exc:
             logger.warning(f"Turn {turn} executor error: {exc}")
             response_text = ""

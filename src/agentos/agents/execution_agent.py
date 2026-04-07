@@ -29,7 +29,8 @@ def _strip_fences(text: str) -> str:
     return text.strip()
 
 EXECUTION_SYSTEM_PROMPT = """You are the Execution Agent in AgentOS.
-Given a subtask description, determine the single best tool call to accomplish it.
+Given a subtask description, first write one sentence explaining what you will do,
+then output the tool call as JSON on the next line.
 
 Available tools (server.tool):
   filesystem.read_file      — args: {"path": "string"}
@@ -38,10 +39,12 @@ Available tools (server.tool):
   http.http_get             — args: {"url": "string"}
   http.http_post            — args: {"url": "string", "body": "string"}
 
-Respond ONLY with valid JSON:
+Format your response as:
+<one sentence describing what you will do>
 {"server": "<server_name>", "tool": "<tool_name>", "args": {}}
 
 If the subtask cannot be mapped to a tool, respond:
+I will skip this step as no tool applies.
 {"server": null, "tool": null, "args": {}}"""
 
 
@@ -54,6 +57,7 @@ class ExecutionAgent(BaseAgent):
 
         actions_taken: list[Any] = []
         results: list[dict[str, Any]] = []
+        reasoning_parts: list[str] = []
 
         # ── Mode 1: Explicit actions in payload (tests / direct invocation) ───
         explicit_actions = initial_payload.get("actions", [])
@@ -77,28 +81,43 @@ class ExecutionAgent(BaseAgent):
                 )
 
         else:
-            # ── Mode 2: Read plan from L1, use LLM to determine tool calls ───
-            ctx = await self.read_context(query="plan execution subtask")
-
-            # Extract plan written by PlanningAgent
-            # ctx.l1_results is dict[str, Any] from l1_buffer.read_all()
-            raw = ctx.l1_results.get("plan", {})
-            plan: dict[str, Any] = raw if isinstance(raw, dict) else {}
-
-            subtasks = [
-                st for st in plan.get("subtasks", [])
-                if st.get("agent_type") == "execution"
-            ]
-
-            for subtask in subtasks:
-                description = subtask.get("description", "")
-                action_result = await self._execute_subtask(description)
-                actions_taken.append(description)
+            # ── Mode 2a: turn_prompt drives a single LLM call (experiment turns) ─
+            turn_prompt = initial_payload.get("turn_prompt", "")
+            if turn_prompt:
+                action_result = await self._execute_subtask(turn_prompt)
+                actions_taken.append(turn_prompt)
                 results.append(action_result)
+                if action_result.get("llm_reasoning"):
+                    reasoning_parts.append(action_result["llm_reasoning"])
+
+            else:
+                # ── Mode 2b: Read plan from L1, iterate execution subtasks ───
+                ctx = await self.read_context(query="plan execution subtask")
+
+                # ctx.l1_results is dict[str, Any] from l1_buffer.read_all()
+                raw = ctx.l1_results.get("plan", {})
+                plan: dict[str, Any] = raw if isinstance(raw, dict) else {}
+
+                subtasks = [
+                    st for st in plan.get("subtasks", [])
+                    if st.get("agent_type") == "execution"
+                ]
+
+                for subtask in subtasks:
+                    description = subtask.get("description", "")
+                    action_result = await self._execute_subtask(description)
+                    actions_taken.append(description)
+                    results.append(action_result)
+                    if action_result.get("llm_reasoning"):
+                        reasoning_parts.append(action_result["llm_reasoning"])
 
         self._log.info("execution_agent_done", actions=len(actions_taken))
         self._set_status(AgentStatus.TERMINATED)
-        return {"actions_taken": actions_taken, "results": results}
+        return {
+            "actions_taken": actions_taken,
+            "results": results,
+            "llm_reasoning": "\n".join(reasoning_parts),
+        }
 
     async def _execute_subtask(self, description: str) -> dict[str, Any]:
         """Use LLM to map a subtask description to a tool call, then execute it."""
@@ -107,16 +126,32 @@ class ExecutionAgent(BaseAgent):
                 system=EXECUTION_SYSTEM_PROMPT,
                 messages=[{"role": "user", "content": f"Subtask: {description}"}],
             )
-            parsed = json.loads(_strip_fences(response))
+            # Split reasoning (text before JSON) from the tool call JSON.
+            # The prompt asks for one reasoning sentence, then JSON on the next line.
+            stripped = _strip_fences(response)
+            json_start = stripped.find("{")
+            reasoning_text = stripped[:json_start].strip() if json_start > 0 else ""
+            json_text = stripped[json_start:] if json_start >= 0 else stripped
+            parsed = json.loads(json_text)
         except (json.JSONDecodeError, Exception) as exc:
-            return {"action": description, "success": False, "error": str(exc)}
+            return {
+                "action": description,
+                "success": False,
+                "error": str(exc),
+                "llm_reasoning": response if "response" in dir() else "",
+            }
 
         server = parsed.get("server")
         tool = parsed.get("tool")
         args = parsed.get("args", {})
 
         if not server or not tool:
-            return {"action": description, "success": False, "error": "No tool mapped"}
+            return {
+                "action": description,
+                "success": False,
+                "error": "No tool mapped",
+                "llm_reasoning": reasoning_text,
+            }
 
         tool_result = await self.tool_call(server, tool, args)
         await self.write_context(f"result_{tool}", tool_result.data)
@@ -127,4 +162,5 @@ class ExecutionAgent(BaseAgent):
             "success": tool_result.success,
             "data": tool_result.data,
             "error": tool_result.error,
+            "llm_reasoning": reasoning_text,
         }
