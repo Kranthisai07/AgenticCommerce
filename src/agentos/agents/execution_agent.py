@@ -18,6 +18,16 @@ from typing import Any
 from agentos.agents.base_agent import BaseAgent
 from agentos.models.agent import AgentStatus, AgentType
 
+
+def _strip_fences(text: str) -> str:
+    """Strip markdown code fences that LLMs wrap around JSON responses."""
+    text = text.strip()
+    if text.startswith("```"):
+        text = text.split("\n", 1)[-1]
+        if text.endswith("```"):
+            text = text[: text.rfind("```")]
+    return text.strip()
+
 EXECUTION_SYSTEM_PROMPT = """You are the Execution Agent in AgentOS.
 Given a subtask description, determine the single best tool call to accomplish it.
 
@@ -71,11 +81,9 @@ class ExecutionAgent(BaseAgent):
             ctx = await self.read_context(query="plan execution subtask")
 
             # Extract plan written by PlanningAgent
-            plan: dict[str, Any] = {}
-            for entry in ctx.l1_results:
-                if entry.key == "plan":
-                    plan = entry.value if isinstance(entry.value, dict) else {}
-                    break
+            # ctx.l1_results is dict[str, Any] from l1_buffer.read_all()
+            raw = ctx.l1_results.get("plan", {})
+            plan: dict[str, Any] = raw if isinstance(raw, dict) else {}
 
             subtasks = [
                 st for st in plan.get("subtasks", [])
@@ -99,7 +107,7 @@ class ExecutionAgent(BaseAgent):
                 system=EXECUTION_SYSTEM_PROMPT,
                 messages=[{"role": "user", "content": f"Subtask: {description}"}],
             )
-            parsed = json.loads(response.strip())
+            parsed = json.loads(_strip_fences(response))
         except (json.JSONDecodeError, Exception) as exc:
             return {"action": description, "success": False, "error": str(exc)}
 

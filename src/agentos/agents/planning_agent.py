@@ -21,6 +21,16 @@ from agentos.models.agent import AgentStatus, AgentType
 from agentos.models.message import MessageType
 
 
+def _strip_fences(text: str) -> str:
+    """Strip markdown code fences that LLMs wrap around JSON responses."""
+    text = text.strip()
+    if text.startswith("```"):
+        text = text.split("\n", 1)[-1]  # drop opening ```json or ```
+        if text.endswith("```"):
+            text = text[: text.rfind("```")]
+    return text.strip()
+
+
 PLANNING_SYSTEM_PROMPT = """You are the Planning Agent in AgentOS, an MCP-native multi-agent OS.
 Your job is to decompose a user task into ordered sub-tasks and assign them to the right agents.
 
@@ -84,7 +94,7 @@ Create an execution plan with specific sub-tasks for the available agents."""
                 messages=[{"role": "user", "content": user_msg}],
                 model=None,  # uses planning_model from settings
             )
-            plan = json.loads(response.strip())
+            plan = json.loads(_strip_fences(response))
             return plan
         except json.JSONDecodeError:
             # Fallback: simple single-step plan

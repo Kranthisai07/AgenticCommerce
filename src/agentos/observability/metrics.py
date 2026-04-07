@@ -131,6 +131,7 @@ class MetricsCollector:
 
     async def task_summary(self, task_id: str) -> dict:
         """Return benchmark-ready summary for a task."""
+        await self._flush_to_db()  # ensure buffered events are written before querying
         assert self._db
         async with self._db.execute(
             """

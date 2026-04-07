@@ -550,7 +550,6 @@ class AgentKernel:
         return self._message_bus.stats
 
     async def get_task_metrics(self, task_id: str) -> dict:
-        await self._metrics._flush_to_db()  # ensure buffered events are written before querying
         return await self._metrics.task_summary(task_id)
 
     @property

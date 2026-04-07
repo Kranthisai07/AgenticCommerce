@@ -1,4 +1,4 @@
-.PHONY: install dev test lint fmt typecheck run benchmark clean
+.PHONY: install dev test lint fmt typecheck run benchmark benchmark-safety benchmark-research benchmark-parallel clean
 
 # ── Setup ─────────────────────────────────────────────────────────────────────
 install:
@@ -35,7 +35,16 @@ run-prod:
 
 # ── Benchmarks ────────────────────────────────────────────────────────────────
 benchmark:
-	uv run pytest benchmarks/ -v --tb=short -s
+	python benchmarks/run_all.py --scenario all --output benchmarks/results/
+
+benchmark-safety:
+	python benchmarks/run_all.py --scenario 3 --no-llm --output benchmarks/results/
+
+benchmark-research:
+	python benchmarks/run_all.py --scenario 1 --output benchmarks/results/
+
+benchmark-parallel:
+	python benchmarks/run_all.py --scenario 2 --output benchmarks/results/
 
 # ── Utilities ─────────────────────────────────────────────────────────────────
 clean:
