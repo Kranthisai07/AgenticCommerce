@@ -16,8 +16,8 @@ Usage:
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
-sys.path.insert(0, str(Path(__file__).parent.parent))
+sys.path.insert(0, str(Path(__file__).parent.parent.parent / "src"))
+sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
 import argparse
 import asyncio
@@ -230,8 +230,8 @@ async def main() -> None:
     )
 
     from agentos.config import Settings
-    from agentos.policy.trajectory_collector import TrajectoryCollector
-    from agentos.policy.trainer import PolicyTrainer
+    from experiments.policy.trajectory_collector import TrajectoryCollector
+    from experiments.policy.trainer import PolicyTrainer
     from benchmark.tasks import TASK_REGISTRY
     from benchmark.verifier import DriftVerifier
 
@@ -296,7 +296,7 @@ async def main() -> None:
     elif args.skip_train:
         logger.info("=== Phase 2: Skipped (--skip-train) ===")
         if args.model_path.exists():
-            from agentos.policy.context_policy import ContextPolicy
+            from experiments.policy.context_policy import ContextPolicy
             policy = ContextPolicy(num_constraints=task.num_constraints)
             policy.load(args.model_path)
             logger.info(f"  Loaded existing policy from {args.model_path}")

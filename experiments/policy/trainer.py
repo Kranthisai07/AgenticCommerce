@@ -16,8 +16,8 @@ import logging
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from agentos.policy.context_policy import ContextPolicy
-from agentos.policy.trajectory_collector import TrajectoryCollector
+from experiments.policy.context_policy import ContextPolicy
+from experiments.policy.trajectory_collector import TrajectoryCollector
 
 if TYPE_CHECKING:
     from agentos.memory.l3_structured import L3StructuredStore
