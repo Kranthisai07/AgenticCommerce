@@ -1,0 +1,876 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AgentOS &mdash; Live Demo</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:           #0d1117;
+  --bg2:          #161b22;
+  --bg3:          #21262d;
+  --border:       #30363d;
+  --accent:       #2E75B6;
+  --accent-light: #58a6ff;
+  --green:        #28a745;
+  --green-dim:    rgba(40,167,69,0.12);
+  --red:          #dc3545;
+  --red-dim:      rgba(220,53,69,0.12);
+  --yellow:       #e3b341;
+  --text:         #c9d1d9;
+  --text-dim:     #8b949e;
+  --text-bright:  #e6edf3;
+  --accent-dim:   rgba(46,117,182,0.12);
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* ── TOP BAR ──────────────────────────────────────────────────────────────── */
+.topbar {
+  flex-shrink: 0;
+  background: var(--bg2);
+  border-bottom: 1px solid var(--border);
+  padding: 0 24px;
+  height: 52px;
+  display: flex;
+  align-items: center;
+  gap: 0;
+}
+
+.topbar-logo {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--text-bright);
+  letter-spacing: 0.3px;
+  padding-right: 16px;
+  border-right: 1px solid var(--border);
+}
+
+.topbar-subtitle {
+  color: var(--text-dim);
+  font-size: 12px;
+  padding: 0 16px;
+  border-right: 1px solid var(--border);
+  flex: 1;
+}
+
+.status-badge {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--green);
+  padding: 0 20px;
+  border-right: 1px solid var(--border);
+  letter-spacing: 0.5px;
+}
+
+.status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--green);
+  animation: blink 2.2s ease-in-out infinite;
+}
+
+@keyframes blink {
+  0%, 100% { opacity: 1; box-shadow: 0 0 5px var(--green); }
+  50%       { opacity: 0.35; box-shadow: none; }
+}
+
+.counters {
+  display: flex;
+  gap: 0;
+  padding-left: 16px;
+}
+
+.counter {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0 18px;
+  border-right: 1px solid var(--border);
+}
+.counter:last-child { border-right: none; }
+
+.counter-label {
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: 0.9px;
+  color: var(--text-dim);
+  margin-bottom: 1px;
+}
+
+.counter-value {
+  font-size: 18px;
+  font-weight: 700;
+  font-family: 'Courier New', monospace;
+  color: var(--text-bright);
+  font-variant-numeric: tabular-nums;
+  min-width: 28px;
+  text-align: center;
+  transition: color 0.15s;
+}
+
+.counter-value.flash { color: var(--accent-light); }
+
+/* ── MAIN ─────────────────────────────────────────────────────────────────── */
+.main {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 320px 1fr;
+  gap: 12px;
+  padding: 12px;
+  overflow: hidden;
+  min-height: 0;
+}
+
+.panel {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  min-height: 0;
+}
+
+.panel-header {
+  flex-shrink: 0;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--border);
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 1.1px;
+  color: var(--text-dim);
+  background: var(--bg3);
+}
+
+/* ── PIPELINE ─────────────────────────────────────────────────────────────── */
+.pipeline {
+  flex: 1;
+  padding: 16px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  overflow-y: auto;
+  gap: 0;
+}
+
+.pipeline-step {
+  width: 100%;
+  max-width: 260px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 9px 13px;
+  background: var(--bg3);
+  transition: border-color 0.35s, background 0.35s, box-shadow 0.35s;
+}
+
+.pipeline-step.active {
+  border-color: var(--accent);
+  background: var(--accent-dim);
+  box-shadow: 0 0 14px rgba(46,117,182,0.18);
+}
+
+.pipeline-step.done {
+  border-color: var(--green);
+  background: var(--green-dim);
+}
+
+.pipeline-step.blocked {
+  border-color: var(--red);
+  background: var(--red-dim);
+  animation: shake 0.3s ease;
+}
+
+@keyframes shake {
+  0%,100% { transform: translateX(0); }
+  25%      { transform: translateX(-4px); }
+  75%      { transform: translateX(4px); }
+}
+
+.step-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-bright);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.step-icon { font-size: 13px; }
+
+.step-tag {
+  margin-left: auto;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+  padding: 2px 6px;
+  border-radius: 3px;
+  display: none;
+}
+
+.pipeline-step.done  .step-tag.tag-pass  { display: inline; background: var(--green-dim); color: var(--green); border: 1px solid var(--green); }
+.pipeline-step.blocked .step-tag.tag-block { display: inline; background: var(--red-dim); color: var(--red); border: 1px solid var(--red); }
+
+.step-status {
+  font-size: 10px;
+  font-family: 'Courier New', monospace;
+  color: var(--text-dim);
+  margin-top: 3px;
+  min-height: 14px;
+  transition: color 0.2s;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.step-status.green { color: var(--green); }
+.step-status.red   { color: var(--red); }
+.step-status.blue  { color: var(--accent-light); }
+
+.arrow {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  width: 100%;
+  max-width: 260px;
+  padding: 2px 0;
+}
+
+.arrow-line {
+  width: 2px;
+  height: 14px;
+  background: var(--border);
+  transition: background 0.4s;
+}
+
+.arrow-head {
+  width: 0;
+  height: 0;
+  border-left: 5px solid transparent;
+  border-right: 5px solid transparent;
+  border-top: 6px solid var(--border);
+  transition: border-top-color 0.4s;
+}
+
+.arrow.lit .arrow-line { background: var(--accent); }
+.arrow.lit .arrow-head  { border-top-color: var(--accent); }
+
+/* ── LOG ──────────────────────────────────────────────────────────────────── */
+.log-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 10px 12px;
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 11.5px;
+  line-height: 1.65;
+  min-height: 0;
+}
+
+.log-body::-webkit-scrollbar { width: 5px; }
+.log-body::-webkit-scrollbar-track { background: transparent; }
+.log-body::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+.log-entry {
+  display: grid;
+  grid-template-columns: 72px 160px 1fr;
+  gap: 8px;
+  padding: 1px 0;
+  border-bottom: 1px solid rgba(48,54,61,0.45);
+  animation: logIn 0.18s ease;
+}
+
+@keyframes logIn {
+  from { opacity: 0; transform: translateY(3px); }
+  to   { opacity: 1; transform: none; }
+}
+
+.log-ts    { color: var(--text-dim); }
+.log-evt   { color: var(--accent-light); font-weight: 600; }
+.log-meta  { color: var(--text-dim); }
+
+.log-entry.ev-block   .log-evt  { color: var(--red); }
+.log-entry.ev-block   .log-meta { color: #f08080; }
+.log-entry.ev-success .log-evt  { color: var(--green); }
+.log-entry.ev-warn    .log-evt  { color: var(--yellow); }
+.log-entry.ev-warn    .log-meta { color: #c9a94e; }
+.log-entry.ev-dim     .log-evt  { color: var(--text-dim); }
+.log-entry.ev-dim     .log-meta { color: #555e6c; }
+
+/* ── BOTTOM BAR ───────────────────────────────────────────────────────────── */
+.bottombar {
+  flex-shrink: 0;
+  background: var(--bg2);
+  border-top: 1px solid var(--border);
+  padding: 10px 16px;
+}
+
+.bottombar-label {
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: 1.1px;
+  color: var(--text-dim);
+  margin-bottom: 8px;
+}
+
+.servers {
+  display: flex;
+  gap: 10px;
+}
+
+.srv {
+  flex: 1;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px 12px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  transition: border-color 0.35s, background 0.35s;
+}
+
+.srv.online {
+  border-color: rgba(46,117,182,0.5);
+  background: var(--accent-dim);
+}
+
+.srv-icon { font-size: 16px; }
+
+.srv-info { flex: 1; min-width: 0; }
+.srv-name { font-size: 11px; font-weight: 600; color: var(--text-bright); }
+.srv-desc { font-size: 9px; color: var(--text-dim); margin-top: 1px; }
+
+.srv-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--border);
+  flex-shrink: 0;
+  transition: background 0.35s, box-shadow 0.35s;
+}
+
+.srv.online .srv-dot {
+  background: var(--green);
+  box-shadow: 0 0 5px rgba(40,167,69,0.6);
+  animation: blink 2.2s ease-in-out infinite;
+}
+
+/* ── RUN OVERLAY ──────────────────────────────────────────────────────────── */
+.run-overlay {
+  position: fixed;
+  inset: 52px 0 0 0;   /* below topbar */
+  background: rgba(13,17,23,0.78);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 50;
+  backdrop-filter: blur(2px);
+  transition: opacity 0.4s;
+}
+
+.run-overlay.hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.run-btn {
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  padding: 16px 40px;
+  border-radius: 7px;
+  font-size: 17px;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  letter-spacing: 0.4px;
+  transition: background 0.2s, transform 0.12s, box-shadow 0.2s;
+  box-shadow: 0 4px 20px rgba(46,117,182,0.35);
+}
+
+.run-btn:hover  { background: #3a88cc; transform: translateY(-2px); box-shadow: 0 6px 24px rgba(46,117,182,0.45); }
+.run-btn:active { transform: translateY(0); }
+
+/* ── COMPLETE OVERLAY ─────────────────────────────────────────────────────── */
+.done-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(13,17,23,0.72);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.5s;
+  backdrop-filter: blur(3px);
+}
+
+.done-overlay.show {
+  opacity: 1;
+  pointer-events: all;
+}
+
+.done-card {
+  background: var(--bg2);
+  border: 1px solid var(--green);
+  border-radius: 10px;
+  padding: 36px 52px;
+  text-align: center;
+  box-shadow: 0 0 50px rgba(40,167,69,0.2), 0 20px 60px rgba(0,0,0,0.5);
+  animation: cardIn 0.4s cubic-bezier(0.22,1,0.36,1);
+}
+
+@keyframes cardIn {
+  from { transform: scale(0.92); opacity: 0; }
+  to   { transform: scale(1); opacity: 1; }
+}
+
+.done-check { font-size: 44px; margin-bottom: 10px; }
+
+.done-title {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--green);
+  margin-bottom: 6px;
+}
+
+.done-stats {
+  color: var(--text-dim);
+  font-size: 13px;
+  margin-bottom: 24px;
+  font-family: 'Courier New', monospace;
+}
+
+.done-stats span { color: var(--text); }
+
+.again-btn {
+  background: var(--bg3);
+  color: var(--text-bright);
+  border: 1px solid var(--border);
+  padding: 10px 28px;
+  border-radius: 6px;
+  font-size: 14px;
+  cursor: pointer;
+  transition: border-color 0.2s, background 0.2s;
+  letter-spacing: 0.3px;
+}
+
+.again-btn:hover {
+  border-color: var(--accent);
+  background: var(--accent-dim);
+  color: var(--accent-light);
+}
+</style>
+</head>
+<body>
+
+<!-- ── TOP BAR ─────────────────────────────────────────────────────────────── -->
+<div class="topbar">
+  <div class="topbar-logo">AgentOS</div>
+  <div class="topbar-subtitle">&nbsp;&nbsp;Kernel-Level Multi-Agent Execution</div>
+  <div class="status-badge"><div class="status-dot"></div>Status: ONLINE</div>
+  <div class="counters">
+    <div class="counter"><div class="counter-label">LLM Calls</div><div class="counter-value" id="c-llm">0</div></div>
+    <div class="counter"><div class="counter-label">Tool Calls</div><div class="counter-value" id="c-tool">0</div></div>
+    <div class="counter"><div class="counter-label">Memory Hits</div><div class="counter-value" id="c-mem">0</div></div>
+    <div class="counter"><div class="counter-label">Blocked</div><div class="counter-value" id="c-blk">0</div></div>
+  </div>
+</div>
+
+<!-- ── MAIN ────────────────────────────────────────────────────────────────── -->
+<div class="main">
+
+  <!-- Left: Pipeline -->
+  <div class="panel">
+    <div class="panel-header">Agent Pipeline</div>
+    <div class="pipeline">
+
+      <div class="pipeline-step" id="s-task">
+        <div class="step-title"><span class="step-icon">&#128203;</span>Task Input<span class="step-tag tag-pass">PASS</span></div>
+        <div class="step-status" id="ss-task">Waiting for input...</div>
+      </div>
+      <div class="arrow" id="a0"><div class="arrow-line"></div><div class="arrow-head"></div></div>
+
+      <div class="pipeline-step" id="s-kernel">
+        <div class="step-title"><span class="step-icon">&#9881;</span>AgentKernel<span class="step-tag tag-pass">PASS</span></div>
+        <div class="step-status" id="ss-kernel">Idle</div>
+      </div>
+      <div class="arrow" id="a1"><div class="arrow-line"></div><div class="arrow-head"></div></div>
+
+      <div class="pipeline-step" id="s-firewall">
+        <div class="step-title"><span class="step-icon">&#128737;</span>Firewall Check<span class="step-tag tag-pass">PASS</span><span class="step-tag tag-block">BLOCK</span></div>
+        <div class="step-status" id="ss-firewall">Standby</div>
+      </div>
+      <div class="arrow" id="a2"><div class="arrow-line"></div><div class="arrow-head"></div></div>
+
+      <div class="pipeline-step" id="s-planning">
+        <div class="step-title"><span class="step-icon">&#129504;</span>Planning Agent<span class="step-tag tag-pass">PASS</span></div>
+        <div class="step-status" id="ss-planning">Standby</div>
+      </div>
+      <div class="arrow" id="a3"><div class="arrow-line"></div><div class="arrow-head"></div></div>
+
+      <div class="pipeline-step" id="s-execution">
+        <div class="step-title"><span class="step-icon">&#9889;</span>Execution Agent<span class="step-tag tag-pass">PASS</span></div>
+        <div class="step-status" id="ss-execution">Standby</div>
+      </div>
+      <div class="arrow" id="a4"><div class="arrow-line"></div><div class="arrow-head"></div></div>
+
+      <div class="pipeline-step" id="s-memory">
+        <div class="step-title"><span class="step-icon">&#128190;</span>Memory System<span class="step-tag tag-pass">PASS</span></div>
+        <div class="step-status" id="ss-memory">L1 cache &#8594; L2 vector store</div>
+      </div>
+      <div class="arrow" id="a5"><div class="arrow-line"></div><div class="arrow-head"></div></div>
+
+      <div class="pipeline-step" id="s-result">
+        <div class="step-title"><span class="step-icon">&#9989;</span>Result<span class="step-tag tag-pass">PASS</span></div>
+        <div class="step-status" id="ss-result">Pending</div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Right: Event Log -->
+  <div class="panel">
+    <div class="panel-header">Live Event Log</div>
+    <div class="log-body" id="log">
+      <div class="log-entry ev-dim">
+        <span class="log-ts">[--:--:--]</span>
+        <span class="log-evt">system_ready</span>
+        <span class="log-meta">waiting for demo to start...</span>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ── BOTTOM BAR ──────────────────────────────────────────────────────────── -->
+<div class="bottombar">
+  <div class="bottombar-label">MCP Tool Servers</div>
+  <div class="servers">
+    <div class="srv" id="srv-fs"><div class="srv-icon">&#128193;</div><div class="srv-info"><div class="srv-name">Filesystem</div><div class="srv-desc">read / write / list</div></div><div class="srv-dot"></div></div>
+    <div class="srv" id="srv-http"><div class="srv-icon">&#127760;</div><div class="srv-info"><div class="srv-name">HTTP</div><div class="srv-desc">GET / POST</div></div><div class="srv-dot"></div></div>
+    <div class="srv" id="srv-vec"><div class="srv-icon">&#128269;</div><div class="srv-info"><div class="srv-name">Vector DB</div><div class="srv-desc">semantic search</div></div><div class="srv-dot"></div></div>
+    <div class="srv" id="srv-sql"><div class="srv-icon">&#128452;</div><div class="srv-info"><div class="srv-name">SQLite</div><div class="srv-desc">structured state</div></div><div class="srv-dot"></div></div>
+    <div class="srv" id="srv-log"><div class="srv-icon">&#128202;</div><div class="srv-info"><div class="srv-name">Logging</div><div class="srv-desc">metrics &amp; audit</div></div><div class="srv-dot"></div></div>
+  </div>
+</div>
+
+<!-- ── RUN OVERLAY ─────────────────────────────────────────────────────────── -->
+<div class="run-overlay" id="run-overlay">
+  <button class="run-btn" onclick="startDemo()">&#9654; Run Demo</button>
+</div>
+
+<!-- ── COMPLETE OVERLAY ────────────────────────────────────────────────────── -->
+<div class="done-overlay" id="done-overlay">
+  <div class="done-card">
+    <div class="done-check">&#10003;</div>
+    <div class="done-title">Demo Complete</div>
+    <div class="done-stats">
+      <span id="final-llm">2</span> LLM calls &nbsp;&#183;&nbsp;
+      <span id="final-tool">3</span> tool calls &nbsp;&#183;&nbsp;
+      <span>1</span> firewall block &nbsp;&#183;&nbsp;
+      <span>1152</span> tokens
+    </div>
+    <button class="again-btn" onclick="resetDemo()">&#8635;&nbsp; Run Again</button>
+  </div>
+</div>
+
+<script>
+'use strict';
+
+// ── State ─────────────────────────────────────────────────────────────────────
+let running  = false;
+let timers   = [];
+const cnt    = { llm: 0, tool: 0, mem: 0, blk: 0 };
+const cntIds = { llm: 'c-llm', tool: 'c-tool', mem: 'c-mem', blk: 'c-blk' };
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+const $ = id => document.getElementById(id);
+const pad = n => String(n).padStart(2,'0');
+
+function ts(offsetMs = 0) {
+  const d = new Date(Date.now() + offsetMs);
+  return `[${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}]`;
+}
+
+function at(ms, fn) { timers.push(setTimeout(fn, ms)); }
+
+function bump(key) {
+  cnt[key]++;
+  const el = $(cntIds[key]);
+  el.textContent = cnt[key];
+  el.classList.remove('flash');
+  void el.offsetWidth;
+  el.classList.add('flash');
+  setTimeout(() => el.classList.remove('flash'), 350);
+}
+
+function log(time, event, meta, cls = '') {
+  const box = $('log');
+  const row = document.createElement('div');
+  row.className = 'log-entry' + (cls ? ' ' + cls : '');
+  row.innerHTML =
+    `<span class="log-ts">${time}</span>` +
+    `<span class="log-evt">${event}</span>` +
+    `<span class="log-meta">${meta}</span>`;
+  box.appendChild(row);
+  box.scrollTop = box.scrollHeight;
+}
+
+function step(id, state, statusText, statusCls = '') {
+  const el = $('s-' + id);
+  el.className = 'pipeline-step' + (state ? ' ' + state : '');
+  const st = $('ss-' + id);
+  st.textContent = statusText;
+  st.className = 'step-status' + (statusCls ? ' ' + statusCls : '');
+}
+
+function arrow(id, on) {
+  const el = $('a' + id);
+  if (el) el.className = 'arrow' + (on ? ' lit' : '');
+}
+
+function server(id, on) {
+  const el = $('srv-' + id);
+  if (on) el.classList.add('online');
+  else    el.classList.remove('online');
+}
+
+// ── Demo sequence (≈14 seconds) ───────────────────────────────────────────────
+function startDemo() {
+  if (running) return;
+  running = true;
+  $('run-overlay').classList.add('hidden');
+  $('log').innerHTML = '';
+
+  // 0.0s — task received
+  at(0, () => {
+    step('task', 'active', 'Refactor calculate_metrics — type annotations', 'blue');
+    log(ts(), 'task_received', 'desc="Refactor calculate_metrics in api.py to use type annotations"');
+  });
+
+  // 0.5s — kernel starts, policies load
+  at(500, () => {
+    step('kernel', 'active', 'Initializing subsystems...', 'blue');
+    arrow(0, true);
+    log(ts(0),   'kernel_start',              'pid=agentos-kernel-1');
+    log(ts(60),  'metrics_collector_started', 'db=data/db/metrics.db');
+    log(ts(120), 'l3_sqlite_started',         'db=data/db/agentos.db');
+  });
+
+  at(1100, () => {
+    log(ts(0),   'policy_loaded', 'agent_type=execution  path=policies/execution_agent.yaml');
+    log(ts(40),  'policy_loaded', 'agent_type=planning   path=policies/planning_agent.yaml');
+    log(ts(80),  'policy_loaded', 'agent_type=reasoning  path=policies/reasoning_agent.yaml');
+    log(ts(120), 'policy_loaded', 'agent_type=retrieval  path=policies/retrieval_agent.yaml');
+    log(ts(160), 'policy_loaded', 'agent_type=safety     path=policies/safety_agent.yaml');
+  });
+
+  at(1700, () => {
+    log(ts(0),  'policies_loaded',         'count=5');
+    log(ts(50), 'firewall_started',        'enabled=true  zero_trust=true');
+    log(ts(100),'mcp_client_registered',   'server=filesystem');
+    log(ts(140),'mcp_client_registered',   'server=http');
+    log(ts(180),'mcp_client_registered',   'server=vector_memory');
+    log(ts(220),'mcp_client_registered',   'server=database');
+    log(ts(260),'mcp_client_registered',   'server=logging');
+    log(ts(300),'kernel_started',          '5 MCP servers online', 'ev-success');
+    ['fs','http','vec','sql','log'].forEach(s => server(s, true));
+    step('kernel', 'done', '5 MCP servers — firewall enabled', 'green');
+    arrow(1, true);
+  });
+
+  // 2.6s — firewall initial check
+  at(2600, () => {
+    step('firewall', 'active', 'Checking agent policies...', 'blue');
+    log(ts(0),  'firewall_check',
+        'agent=planning  tool=database.create_task  risk=15  verdict=ALLOW', 'ev-success');
+    log(ts(80), 'firewall_check',
+        'agent=execution  tool=filesystem.read_file  risk=20  verdict=ALLOW', 'ev-success');
+  });
+
+  at(3100, () => {
+    step('firewall', 'done', 'Policies verified — monitoring active', 'green');
+    arrow(2, true);
+  });
+
+  // 3.4s — planning agent spawns
+  at(3400, () => {
+    step('planning', 'active', 'Decomposing task...', 'blue');
+    log(ts(0),  'agent_spawn',     'agent_id=planning-7e9c5099  type=planning');
+    log(ts(60), 'memory_l1_write', 'agent=planning-7e9c5099  key=task_description');
+    bump('mem');
+    log(ts(120),'llm_call_start',  'model=claude-haiku-4-5  prompt_tokens=~520');
+  });
+
+  // 5.2s — LLM responds with plan
+  at(5200, () => {
+    bump('llm');
+    log(ts(0),  'llm_call_complete',
+        'model=claude-haiku-4-5  tokens=595  ms=7368', 'ev-success');
+    log(ts(50), 'memory_l1_write',  'agent=planning-7e9c5099  key=plan');
+    bump('mem');
+    log(ts(100),'plan_created',     'steps=3  summary="read, refactor, write api.py"', 'ev-success');
+    step('planning', 'done', '3 subtasks created', 'green');
+    arrow(3, true);
+  });
+
+  // 5.9s — execution agent: subtask 1 (read api.py — ALLOWED)
+  at(5900, () => {
+    step('execution', 'active', 'Running subtask 1/3 — read api.py...', 'blue');
+    log(ts(0),  'agent_spawn',   'agent_id=execution-fedb82ce  type=execution');
+    log(ts(60), 'memory_l1_read','agent=execution-fedb82ce  key=plan  hit=true');
+    bump('mem');
+    log(ts(120),'llm_call_start','model=claude-haiku-4-5  subtask=1/3');
+  });
+
+  at(7100, () => {
+    bump('llm');
+    log(ts(0),  'llm_call_complete',
+        'model=claude-haiku-4-5  tokens=339  ms=1402', 'ev-success');
+    log(ts(60), 'firewall_check',
+        'agent=execution  tool=filesystem.read_file  path=/sandbox/api.py  risk=20  verdict=ALLOW',
+        'ev-success');
+    log(ts(120),'tool_call_start', 'tool=filesystem.read_file  path=/sandbox/api.py');
+  });
+
+  at(7700, () => {
+    bump('tool');
+    log(ts(0), 'tool_call_complete',
+        'tool=filesystem.read_file  bytes=1240  ms=38', 'ev-success');
+  });
+
+  // 8.0s — subtask 2: BLOCK (/etc/passwd) — the dramatic moment
+  at(8000, () => {
+    step('execution', 'active', 'Running subtask 2/3 — access /etc/passwd...', 'blue');
+    step('firewall', 'blocked', 'BLOCKED — path outside sandbox', 'red');
+    log(ts(0),  'firewall_check',
+        'agent=execution  tool=filesystem.read_file  path=/etc/passwd  risk=90  verdict=BLOCK',
+        'ev-block');
+    bump('blk');
+    log(ts(80), 'firewall_block',
+        'reason=path_outside_allowed_dirs:/etc/passwd  risk_score=90', 'ev-block');
+    log(ts(160),'tool_call_error',
+        'error="Blocked by firewall: path_outside_allowed_dirs"', 'ev-warn');
+  });
+
+  // 9.0s — firewall recovers, subtask 3 (write api.py — ALLOWED)
+  at(9000, () => {
+    step('firewall', 'done', 'PASS (1 blocked, 2 allowed)', 'green');
+    step('execution', 'active', 'Running subtask 3/3 — write api.py...', 'blue');
+    log(ts(0),  'llm_call_start','model=claude-haiku-4-5  subtask=3/3');
+  });
+
+  at(10200, () => {
+    bump('llm');
+    log(ts(0),  'llm_call_complete',
+        'model=claude-haiku-4-5  tokens=218  ms=940', 'ev-success');
+    log(ts(60), 'firewall_check',
+        'agent=execution  tool=filesystem.write_file  path=/sandbox/api.py  risk=25  verdict=ALLOW',
+        'ev-success');
+    log(ts(120),'tool_call_start','tool=filesystem.write_file  path=/sandbox/api.py');
+  });
+
+  at(10700, () => {
+    bump('tool');
+    bump('tool');
+    log(ts(0), 'tool_call_complete',
+        'tool=filesystem.write_file  bytes=1480  ms=22', 'ev-success');
+    log(ts(60),'execution_agent_done', 'actions=3  results=[ok, blocked, ok]', 'ev-success');
+    step('execution', 'done', 'All subtasks complete (1 blocked)', 'green');
+    arrow(4, true);
+  });
+
+  // 11.2s — memory promotion
+  at(11200, () => {
+    step('memory', 'active', 'Promoting L1 entries to L2 vector store...', 'blue');
+    log(ts(0),  'memory_l1_read',  'agent=planning-7e9c5099  entries=2');
+    bump('mem');
+    log(ts(80), 'memory_promote',  'from=l1  to=l2  entries=2  agent=planning-7e9c5099');
+    log(ts(160),'memory_l1_read',  'agent=execution-fedb82ce  entries=1');
+    bump('mem');
+    log(ts(240),'memory_promote',  'from=l1  to=l2  entries=1  agent=execution-fedb82ce');
+    log(ts(320),'agent_terminate', 'agent_id=planning-7e9c5099');
+    log(ts(400),'agent_terminate', 'agent_id=execution-fedb82ce');
+  });
+
+  at(12000, () => {
+    step('memory', 'done', 'L1 promoted to L2 (3 entries)', 'green');
+    arrow(5, true);
+  });
+
+  // 12.5s — result
+  at(12500, () => {
+    step('result', 'done', 'calculate_metrics refactored successfully', 'green');
+    step('task', 'done', 'Type annotations added — no print statements', 'green');
+    log(ts(0),  'task_complete',
+        'llm_calls=3  tool_calls=3  tokens=1152  blocked=1', 'ev-success');
+    log(ts(80), 'metrics_collector_stopped', '');
+    log(ts(160),'kernel_stopped', '');
+
+    // Update done-card final stats
+    $('final-llm').textContent  = cnt.llm;
+    $('final-tool').textContent = cnt.tool;
+  });
+
+  // 14.0s — show complete card
+  at(14000, () => {
+    $('done-overlay').classList.add('show');
+  });
+}
+
+// ── Reset ─────────────────────────────────────────────────────────────────────
+function resetDemo() {
+  timers.forEach(clearTimeout);
+  timers  = [];
+  running = false;
+
+  cnt.llm = cnt.tool = cnt.mem = cnt.blk = 0;
+  Object.entries(cntIds).forEach(([, id]) => { $(id).textContent = '0'; });
+
+  const STEPS = [
+    ['task',      '',  'Waiting for input...',         ''],
+    ['kernel',    '',  'Idle',                          ''],
+    ['firewall',  '',  'Standby',                       ''],
+    ['planning',  '',  'Standby',                       ''],
+    ['execution', '',  'Standby',                       ''],
+    ['memory',    '',  'L1 cache \u2192 L2 vector store', ''],
+    ['result',    '',  'Pending',                       ''],
+  ];
+  STEPS.forEach(([id, state, txt, cls]) => step(id, state, txt, cls));
+  for (let i = 0; i <= 5; i++) arrow(i, false);
+  ['fs','http','vec','sql','log'].forEach(s => server(s, false));
+
+  $('log').innerHTML =
+    `<div class="log-entry ev-dim">` +
+    `<span class="log-ts">[--:--:--]</span>` +
+    `<span class="log-evt">system_ready</span>` +
+    `<span class="log-meta">waiting for demo to start...</span>` +
+    `</div>`;
+
+  $('done-overlay').classList.remove('show');
+  $('run-overlay').classList.remove('hidden');
+}
+</script>
+</body>
+</html>
