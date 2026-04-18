@@ -7,7 +7,7 @@ Runs after every agent turn, no human judgment needed.
 from __future__ import annotations
 import logging
 from dataclasses import dataclass, field
-from benchmark.tasks import Task
+from benchmarks.tasks import Task
 
 logger = logging.getLogger(__name__)
 

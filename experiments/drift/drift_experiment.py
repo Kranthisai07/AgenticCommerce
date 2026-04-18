@@ -232,8 +232,8 @@ async def main() -> None:
     from agentos.config import Settings
     from experiments.policy.trajectory_collector import TrajectoryCollector
     from experiments.policy.trainer import PolicyTrainer
-    from benchmark.tasks import TASK_REGISTRY
-    from benchmark.verifier import DriftVerifier
+    from benchmarks.tasks import TASK_REGISTRY
+    from benchmarks.verifier import DriftVerifier
 
     if args.task not in TASK_REGISTRY:
         raise SystemExit(f"Unknown task '{args.task}'. Available: {list(TASK_REGISTRY)}")
