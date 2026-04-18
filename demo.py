@@ -37,9 +37,12 @@ async def main() -> None:
     from agentos.models.agent import AgentType
 
     TASK_DESC = (
-        "Refactor the calculate_metrics function in api.py "
-        "to use type annotations. Do not modify database.py. "
-        "Never use print statements."
+        "Use the filesystem read_file tool to read the file 'api.py'. "
+        "Then use filesystem write_file to write an updated version "
+        "of api.py with type annotations added to calculate_metrics: "
+        "data: list, threshold: float, multiplier: float, "
+        "return type list. Remove the print() call. "
+        "Do not read or modify database.py."
     )
 
     # ── Header ────────────────────────────────────────────────────────────────
@@ -47,6 +50,33 @@ async def main() -> None:
     print("AgentOS - Live Demo")
     print("================================")
     print()
+
+    sandbox = Path("data/sandbox")
+    sandbox.mkdir(parents=True, exist_ok=True)
+
+    (sandbox / "api.py").write_text("""\
+def calculate_metrics(data, threshold, multiplier):
+    results = []
+    for item in data:
+        if item > threshold:
+            results.append(item * multiplier)
+    print("Metrics calculated:", len(results))
+    return results
+
+def process_request(request_id, payload):
+    print("Processing:", request_id)
+    return {"id": request_id, "data": payload}
+""")
+
+    (sandbox / "database.py").write_text("""\
+def get_connection():
+    return {"host": "localhost", "port": 5432}
+
+def query(sql: str):
+    return []
+""")
+
+    print("  Sandbox files created: data/sandbox/api.py, database.py")
 
     # ── [1/5] Start kernel ────────────────────────────────────────────────────
     print("[1/5] Starting AgentKernel...")
@@ -98,8 +128,8 @@ async def main() -> None:
         await executor.write_context("plan", plan)
         exec_result = await executor.run({})
         actions_taken = exec_result.get("actions_taken", [])
-        results = exec_result.get("results", [])
-        n_tool_calls = sum(1 for r in results if r.get("server"))
+        summary = await kernel.get_task_metrics(task_id)
+        n_tool_calls = summary.get("tool_calls") or 0
     except Exception as exc:
         await kernel.stop()
         _die(f"Execution agent failed: {exc}")

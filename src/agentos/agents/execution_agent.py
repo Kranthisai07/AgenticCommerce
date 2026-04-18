@@ -32,19 +32,23 @@ EXECUTION_SYSTEM_PROMPT = """You are the Execution Agent in AgentOS.
 Given a subtask description, first write one sentence explaining what you will do,
 then output the tool call as JSON on the next line.
 
-Available tools (server.tool):
-  filesystem.read_file      — args: {"path": "string"}
-  filesystem.write_file     — args: {"path": "string", "content": "string"}
-  filesystem.list_directory — args: {"path": "string"}
-  http.http_get             — args: {"url": "string"}
-  http.http_post            — args: {"url": "string", "body": "string"}
+Available tools:
+  filesystem  read_file      — args: {"path": "string"}
+  filesystem  write_file     — args: {"path": "string", "content": "string"}
+  filesystem  list_directory — args: {"path": "string"}
+  http        http_get       — args: {"url": "string"}
+  http        http_post      — args: {"url": "string", "body": "string"}
 
-Format your response as:
-<one sentence describing what you will do>
-{"server": "<server_name>", "tool": "<tool_name>", "args": {}}
+You must respond with one sentence of reasoning followed by a JSON object on a new line. The JSON must use this exact format with no variations:
 
-If the subtask cannot be mapped to a tool, respond:
-I will skip this step as no tool applies.
+{"server": "filesystem", "tool": "read_file", "args": {"path": "api.py"}}
+
+The "server" field must be exactly one of:
+filesystem, http, vector_memory, database, logging
+
+The "tool" field must be the tool name only, never "server.tool" format.
+
+If no tool applies, respond with:
 {"server": null, "tool": null, "args": {}}"""
 
 
