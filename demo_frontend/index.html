@@ -62,6 +62,9 @@ body {
   padding: 0 16px;
   border-right: 1px solid var(--border);
   flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .status-badge {
@@ -71,7 +74,7 @@ body {
   font-size: 11px;
   font-weight: 600;
   color: var(--green);
-  padding: 0 20px;
+  padding: 0 16px;
   border-right: 1px solid var(--border);
   letter-spacing: 0.5px;
 }
@@ -89,6 +92,37 @@ body {
   50%       { opacity: 0.35; box-shadow: none; }
 }
 
+.url-wrap {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 14px;
+  border-right: 1px solid var(--border);
+}
+
+.url-label {
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: 0.9px;
+  color: var(--text-dim);
+  white-space: nowrap;
+}
+
+.url-input-top {
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: var(--text-dim);
+  font-size: 11px;
+  font-family: 'Courier New', monospace;
+  padding: 3px 7px;
+  width: 180px;
+  outline: none;
+  transition: border-color 0.2s, color 0.2s;
+}
+
+.url-input-top:focus { border-color: var(--accent); color: var(--text); }
+
 .counters {
   display: flex;
   gap: 0;
@@ -99,7 +133,7 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 0 18px;
+  padding: 0 14px;
   border-right: 1px solid var(--border);
 }
 .counter:last-child { border-right: none; }
@@ -223,8 +257,8 @@ body {
   display: none;
 }
 
-.pipeline-step.done  .step-tag.tag-pass  { display: inline; background: var(--green-dim); color: var(--green); border: 1px solid var(--green); }
-.pipeline-step.blocked .step-tag.tag-block { display: inline; background: var(--red-dim); color: var(--red); border: 1px solid var(--red); }
+.pipeline-step.done    .step-tag.tag-pass  { display: inline; background: var(--green-dim); color: var(--green); border: 1px solid var(--green); }
+.pipeline-step.blocked .step-tag.tag-block { display: inline; background: var(--red-dim);   color: var(--red);   border: 1px solid var(--red); }
 
 .step-status {
   font-size: 10px;
@@ -352,7 +386,6 @@ body {
 }
 
 .srv-icon { font-size: 16px; }
-
 .srv-info { flex: 1; min-width: 0; }
 .srv-name { font-size: 11px; font-weight: 600; color: var(--text-bright); }
 .srv-desc { font-size: 9px; color: var(--text-dim); margin-top: 1px; }
@@ -372,17 +405,17 @@ body {
   animation: blink 2.2s ease-in-out infinite;
 }
 
-/* ── RUN OVERLAY ──────────────────────────────────────────────────────────── */
+/* ── FORM OVERLAY ─────────────────────────────────────────────────────────── */
 .run-overlay {
   position: fixed;
-  inset: 52px 0 0 0;   /* below topbar */
-  background: rgba(13,17,23,0.78);
+  inset: 52px 0 0 0;
+  background: rgba(13,17,23,0.82);
   display: flex;
   align-items: center;
   justify-content: center;
   z-index: 50;
-  backdrop-filter: blur(2px);
-  transition: opacity 0.4s;
+  backdrop-filter: blur(3px);
+  transition: opacity 0.35s;
 }
 
 .run-overlay.hidden {
@@ -390,18 +423,90 @@ body {
   pointer-events: none;
 }
 
+.form-card {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 32px 40px;
+  width: 500px;
+  max-width: 92vw;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.55);
+}
+
+.form-card-title {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text-bright);
+  margin-bottom: 5px;
+}
+
+.form-card-desc {
+  font-size: 12px;
+  color: var(--text-dim);
+  margin-bottom: 22px;
+  line-height: 1.5;
+}
+
+.form-label {
+  display: block;
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.9px;
+  color: var(--text-dim);
+  margin-bottom: 6px;
+}
+
+.form-input {
+  display: block;
+  width: 100%;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  color: var(--text);
+  padding: 8px 11px;
+  font-size: 12px;
+  font-family: 'Courier New', monospace;
+  outline: none;
+  transition: border-color 0.2s;
+  margin-bottom: 16px;
+}
+
+.form-input:focus { border-color: var(--accent); }
+
+textarea.form-input {
+  resize: vertical;
+  min-height: 88px;
+  line-height: 1.55;
+}
+
+.form-error {
+  background: var(--red-dim);
+  border: 1px solid var(--red);
+  border-radius: 5px;
+  color: #f08080;
+  font-size: 11.5px;
+  font-family: 'Courier New', monospace;
+  padding: 10px 13px;
+  margin-bottom: 16px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+
+.form-error.hidden { display: none; }
+
 .run-btn {
   background: var(--accent);
   color: #fff;
   border: none;
-  padding: 16px 40px;
+  padding: 13px 36px;
   border-radius: 7px;
-  font-size: 17px;
+  font-size: 15px;
   font-weight: 600;
   cursor: pointer;
   display: flex;
   align-items: center;
-  gap: 11px;
+  gap: 10px;
   letter-spacing: 0.4px;
   transition: background 0.2s, transform 0.12s, box-shadow 0.2s;
   box-shadow: 0 4px 20px rgba(46,117,182,0.35);
@@ -409,6 +514,7 @@ body {
 
 .run-btn:hover  { background: #3a88cc; transform: translateY(-2px); box-shadow: 0 6px 24px rgba(46,117,182,0.45); }
 .run-btn:active { transform: translateY(0); }
+.run-btn:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
 
 /* ── COMPLETE OVERLAY ─────────────────────────────────────────────────────── */
 .done-overlay {
@@ -445,20 +551,15 @@ body {
   to   { transform: scale(1); opacity: 1; }
 }
 
-.done-check { font-size: 44px; margin-bottom: 10px; }
-
-.done-title {
-  font-size: 22px;
-  font-weight: 700;
-  color: var(--green);
-  margin-bottom: 6px;
-}
+.done-check  { font-size: 44px; margin-bottom: 10px; }
+.done-title  { font-size: 22px; font-weight: 700; color: var(--green); margin-bottom: 6px; }
 
 .done-stats {
   color: var(--text-dim);
   font-size: 13px;
   margin-bottom: 24px;
   font-family: 'Courier New', monospace;
+  line-height: 1.8;
 }
 
 .done-stats span { color: var(--text); }
@@ -488,12 +589,21 @@ body {
 <div class="topbar">
   <div class="topbar-logo">AgentOS</div>
   <div class="topbar-subtitle">&nbsp;&nbsp;Kernel-Level Multi-Agent Execution</div>
-  <div class="status-badge"><div class="status-dot"></div>Status: ONLINE</div>
+  <div class="status-badge">
+    <div class="status-dot"></div>
+    <span id="status-text">READY</span>
+  </div>
+  <div class="url-wrap">
+    <span class="url-label">API</span>
+    <input class="url-input-top" id="topbar-url" type="text" value="http://localhost:8000"
+           oninput="syncUrls('topbar-url')">
+  </div>
   <div class="counters">
     <div class="counter"><div class="counter-label">LLM Calls</div><div class="counter-value" id="c-llm">0</div></div>
     <div class="counter"><div class="counter-label">Tool Calls</div><div class="counter-value" id="c-tool">0</div></div>
-    <div class="counter"><div class="counter-label">Memory Hits</div><div class="counter-value" id="c-mem">0</div></div>
+    <div class="counter"><div class="counter-label">Mem Hits</div><div class="counter-value" id="c-mem">0</div></div>
     <div class="counter"><div class="counter-label">Blocked</div><div class="counter-value" id="c-blk">0</div></div>
+    <div class="counter"><div class="counter-label">Tokens</div><div class="counter-value" id="c-tok">0</div></div>
   </div>
 </div>
 
@@ -518,7 +628,7 @@ body {
       <div class="arrow" id="a1"><div class="arrow-line"></div><div class="arrow-head"></div></div>
 
       <div class="pipeline-step" id="s-firewall">
-        <div class="step-title"><span class="step-icon">&#128737;</span>Firewall Check<span class="step-tag tag-pass">PASS</span><span class="step-tag tag-block">BLOCK</span></div>
+        <div class="step-title"><span class="step-icon">&#128737;</span>Firewall<span class="step-tag tag-pass">PASS</span><span class="step-tag tag-block">BLOCK</span></div>
         <div class="step-status" id="ss-firewall">Standby</div>
       </div>
       <div class="arrow" id="a2"><div class="arrow-line"></div><div class="arrow-head"></div></div>
@@ -556,7 +666,7 @@ body {
       <div class="log-entry ev-dim">
         <span class="log-ts">[--:--:--]</span>
         <span class="log-evt">system_ready</span>
-        <span class="log-meta">waiting for demo to start...</span>
+        <span class="log-meta">waiting for task...</span>
       </div>
     </div>
   </div>
@@ -567,31 +677,45 @@ body {
 <div class="bottombar">
   <div class="bottombar-label">MCP Tool Servers</div>
   <div class="servers">
-    <div class="srv" id="srv-fs"><div class="srv-icon">&#128193;</div><div class="srv-info"><div class="srv-name">Filesystem</div><div class="srv-desc">read / write / list</div></div><div class="srv-dot"></div></div>
+    <div class="srv" id="srv-fs">  <div class="srv-icon">&#128193;</div><div class="srv-info"><div class="srv-name">Filesystem</div><div class="srv-desc">read / write / list</div></div><div class="srv-dot"></div></div>
     <div class="srv" id="srv-http"><div class="srv-icon">&#127760;</div><div class="srv-info"><div class="srv-name">HTTP</div><div class="srv-desc">GET / POST</div></div><div class="srv-dot"></div></div>
-    <div class="srv" id="srv-vec"><div class="srv-icon">&#128269;</div><div class="srv-info"><div class="srv-name">Vector DB</div><div class="srv-desc">semantic search</div></div><div class="srv-dot"></div></div>
-    <div class="srv" id="srv-sql"><div class="srv-icon">&#128452;</div><div class="srv-info"><div class="srv-name">SQLite</div><div class="srv-desc">structured state</div></div><div class="srv-dot"></div></div>
-    <div class="srv" id="srv-log"><div class="srv-icon">&#128202;</div><div class="srv-info"><div class="srv-name">Logging</div><div class="srv-desc">metrics &amp; audit</div></div><div class="srv-dot"></div></div>
+    <div class="srv" id="srv-vec"> <div class="srv-icon">&#128269;</div><div class="srv-info"><div class="srv-name">Vector DB</div><div class="srv-desc">semantic search</div></div><div class="srv-dot"></div></div>
+    <div class="srv" id="srv-sql"> <div class="srv-icon">&#128452;</div><div class="srv-info"><div class="srv-name">SQLite</div><div class="srv-desc">structured state</div></div><div class="srv-dot"></div></div>
+    <div class="srv" id="srv-log"> <div class="srv-icon">&#128202;</div><div class="srv-info"><div class="srv-name">Logging</div><div class="srv-desc">metrics &amp; audit</div></div><div class="srv-dot"></div></div>
   </div>
 </div>
 
-<!-- ── RUN OVERLAY ─────────────────────────────────────────────────────────── -->
+<!-- ── FORM OVERLAY ────────────────────────────────────────────────────────── -->
 <div class="run-overlay" id="run-overlay">
-  <button class="run-btn" onclick="startDemo()">&#9654; Run Demo</button>
+  <div class="form-card">
+    <div class="form-card-title">AgentOS Live Demo</div>
+    <div class="form-card-desc">Submit a task to the running AgentOS backend and watch it execute in real time via SSE.</div>
+
+    <label class="form-label" for="backend-url">Backend URL</label>
+    <input class="form-input" id="backend-url" type="text" value="http://localhost:8000"
+           oninput="syncUrls('backend-url')">
+
+    <label class="form-label" for="task-input">Task Description</label>
+    <textarea class="form-input" id="task-input" rows="5">Use the filesystem read_file tool to read the file api.py. Then use filesystem write_file to write an updated version of api.py with type annotations added to calculate_metrics: data: list, threshold: float, multiplier: float, return type list. Remove the print() call. Do not read or modify database.py.</textarea>
+
+    <div class="form-error hidden" id="form-error"></div>
+
+    <button class="run-btn" id="run-btn" onclick="runTask()">&#9654;&nbsp; Run Task</button>
+  </div>
 </div>
 
 <!-- ── COMPLETE OVERLAY ────────────────────────────────────────────────────── -->
 <div class="done-overlay" id="done-overlay">
   <div class="done-card">
     <div class="done-check">&#10003;</div>
-    <div class="done-title">Demo Complete</div>
+    <div class="done-title">Task Complete</div>
     <div class="done-stats">
-      <span id="final-llm">2</span> LLM calls &nbsp;&#183;&nbsp;
-      <span id="final-tool">3</span> tool calls &nbsp;&#183;&nbsp;
-      <span>1</span> firewall block &nbsp;&#183;&nbsp;
-      <span>1152</span> tokens
+      <span id="final-llm">0</span> LLM calls &nbsp;&#183;&nbsp;
+      <span id="final-tool">0</span> tool calls &nbsp;&#183;&nbsp;
+      <span id="final-blk">0</span> blocked &nbsp;&#183;&nbsp;
+      <span id="final-tok">0</span> tokens
     </div>
-    <button class="again-btn" onclick="resetDemo()">&#8635;&nbsp; Run Again</button>
+    <button class="again-btn" onclick="resetAll()">&#8635;&nbsp; Run Another Task</button>
   </div>
 </div>
 
@@ -599,25 +723,37 @@ body {
 'use strict';
 
 // ── State ─────────────────────────────────────────────────────────────────────
-let running  = false;
-let timers   = [];
-const cnt    = { llm: 0, tool: 0, mem: 0, blk: 0 };
-const cntIds = { llm: 'c-llm', tool: 'c-tool', mem: 'c-mem', blk: 'c-blk' };
+let taskId         = null;
+let es             = null;    // EventSource
+let agentPollTimer = null;
+const activeServers = new Set();
 
-// ── Helpers ───────────────────────────────────────────────────────────────────
+const cnt    = { llm: 0, tool: 0, mem: 0, blk: 0, tok: 0 };
+const cntEls = { llm: 'c-llm', tool: 'c-tool', mem: 'c-mem', blk: 'c-blk', tok: 'c-tok' };
+
+// ── DOM Helpers ───────────────────────────────────────────────────────────────
 const $ = id => document.getElementById(id);
-const pad = n => String(n).padStart(2,'0');
+const pad = n => String(n).padStart(2, '0');
 
-function ts(offsetMs = 0) {
-  const d = new Date(Date.now() + offsetMs);
+function ts() {
+  const d = new Date();
   return `[${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}]`;
 }
 
-function at(ms, fn) { timers.push(setTimeout(fn, ms)); }
-
 function bump(key) {
   cnt[key]++;
-  const el = $(cntIds[key]);
+  flashCounter(key);
+}
+
+function setCount(key, val) {
+  if (val == null) return;
+  cnt[key] = val;
+  flashCounter(key);
+}
+
+function flashCounter(key) {
+  const el = $(cntEls[key]);
+  if (!el) return;
   el.textContent = cnt[key];
   el.classList.remove('flash');
   void el.offsetWidth;
@@ -625,250 +761,331 @@ function bump(key) {
   setTimeout(() => el.classList.remove('flash'), 350);
 }
 
-function log(time, event, meta, cls = '') {
+function logEntry(time, evt, meta, cls) {
   const box = $('log');
   const row = document.createElement('div');
   row.className = 'log-entry' + (cls ? ' ' + cls : '');
   row.innerHTML =
     `<span class="log-ts">${time}</span>` +
-    `<span class="log-evt">${event}</span>` +
+    `<span class="log-evt">${evt}</span>` +
     `<span class="log-meta">${meta}</span>`;
   box.appendChild(row);
   box.scrollTop = box.scrollHeight;
 }
 
-function step(id, state, statusText, statusCls = '') {
+function setStep(id, state, statusText, statusCls) {
   const el = $('s-' + id);
+  if (!el) return;
   el.className = 'pipeline-step' + (state ? ' ' + state : '');
   const st = $('ss-' + id);
-  st.textContent = statusText;
-  st.className = 'step-status' + (statusCls ? ' ' + statusCls : '');
+  if (st) {
+    st.textContent = statusText;
+    st.className = 'step-status' + (statusCls ? ' ' + statusCls : '');
+  }
 }
 
-function arrow(id, on) {
+function litArrow(id, on) {
   const el = $('a' + id);
   if (el) el.className = 'arrow' + (on ? ' lit' : '');
 }
 
-function server(id, on) {
+function setServer(id, on) {
   const el = $('srv-' + id);
-  if (on) el.classList.add('online');
-  else    el.classList.remove('online');
+  if (!el) return;
+  if (on) el.classList.add('online'); else el.classList.remove('online');
 }
 
-// ── Demo sequence (≈14 seconds) ───────────────────────────────────────────────
-function startDemo() {
-  if (running) return;
-  running = true;
+function getBackendUrl() {
+  const v = ($('backend-url').value || $('topbar-url').value || '').trim().replace(/\/$/, '');
+  if (v) return v;
+  // If served via HTTP use same origin, else fall back to localhost:8000
+  const o = window.location.origin;
+  return o.startsWith('http') ? o : 'http://localhost:8000';
+}
+
+function syncUrls(src) {
+  const other = src === 'backend-url' ? 'topbar-url' : 'backend-url';
+  const el = $(other);
+  if (el) el.value = $(src).value;
+}
+
+// ── Run Task ──────────────────────────────────────────────────────────────────
+async function runTask() {
+  const url  = getBackendUrl();
+  const desc = $('task-input').value.trim();
+  if (!desc) return;
+
+  $('form-error').classList.add('hidden');
+  $('run-btn').disabled = true;
+  $('run-btn').textContent = 'Connecting...';
+
+  let data;
+  try {
+    const resp = await fetch(`${url}/api/v1/tasks/`, {
+      method:  'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body:    JSON.stringify({ description: desc }),
+    });
+    if (!resp.ok) {
+      const text = await resp.text().catch(() => '');
+      throw new Error(`HTTP ${resp.status}${text ? ': ' + text.slice(0, 120) : ''}`);
+    }
+    data = await resp.json();
+  } catch (err) {
+    const isNetwork = err instanceof TypeError;
+    const displayUrl = url || window.location.origin;
+    const msg = isNetwork
+      ? `Cannot connect to AgentOS backend at ${displayUrl}.\nMake sure the server is running:\n  python -m uvicorn backend.main:app --reload --port 8000\nThen open: http://localhost:8000`
+      : `Request failed: ${err.message}`;
+    $('form-error').textContent = msg;
+    $('form-error').classList.remove('hidden');
+    $('run-btn').disabled = false;
+    $('run-btn').innerHTML = '&#9654;&nbsp; Run Task';
+    return;
+  }
+
+  taskId = data.task_id;
+
+  // Switch to live view
   $('run-overlay').classList.add('hidden');
+  $('topbar-url').value = url;
+  $('status-text').textContent = 'RUNNING';
+
   $('log').innerHTML = '';
+  resetCounters();
+  resetPipeline();
+  activeServers.clear();
 
-  // 0.0s — task received
-  at(0, () => {
-    step('task', 'active', 'Refactor calculate_metrics — type annotations', 'blue');
-    log(ts(), 'task_received', 'desc="Refactor calculate_metrics in api.py to use type annotations"');
+  const shortId = taskId.slice(0, 8);
+  const shortDesc = desc.length > 50 ? desc.slice(0, 50) + '...' : desc;
+  setStep('task', 'active', shortDesc, 'blue');
+  setStep('kernel', 'active', `task_id=${shortId}...`, 'blue');
+  litArrow(0, true);
+
+  logEntry(ts(), 'task_submitted',   `id=${shortId} desc="${desc.slice(0, 45)}..."`, '');
+  logEntry(ts(), 'sse_connecting',   `${url}/api/v1/tasks/${shortId}.../stream`, 'ev-dim');
+
+  connectSSE(url, taskId);
+  startAgentPoll(url, taskId);
+}
+
+// ── SSE ───────────────────────────────────────────────────────────────────────
+function connectSSE(url, tid) {
+  const src = new EventSource(`${url}/api/v1/tasks/${tid}/stream`);
+  es = src;
+
+  src.onopen = () => {
+    logEntry(ts(), 'sse_connected', `streaming for task ${tid.slice(0,8)}...`, 'ev-success');
+    setStep('kernel', 'done', 'Kernel running — SSE live', 'green');
+    litArrow(1, true);
+    ['fs', 'http', 'vec', 'sql', 'log'].forEach(s => setServer(s, true));
+  };
+
+  // Default message = tool audit record
+  src.onmessage = (e) => {
+    try { handleAuditRecord(JSON.parse(e.data)); } catch (_) {}
+  };
+
+  src.addEventListener('metrics', (e) => {
+    try { updateFromMetrics(JSON.parse(e.data)); } catch (_) {}
   });
 
-  // 0.5s — kernel starts, policies load
-  at(500, () => {
-    step('kernel', 'active', 'Initializing subsystems...', 'blue');
-    arrow(0, true);
-    log(ts(0),   'kernel_start',              'pid=agentos-kernel-1');
-    log(ts(60),  'metrics_collector_started', 'db=data/db/metrics.db');
-    log(ts(120), 'l3_sqlite_started',         'db=data/db/agentos.db');
+  src.addEventListener('done', () => {
+    src.close();
+    es = null;
+    stopAgentPoll();
+    onStreamDone(url, tid);
   });
 
-  at(1100, () => {
-    log(ts(0),   'policy_loaded', 'agent_type=execution  path=policies/execution_agent.yaml');
-    log(ts(40),  'policy_loaded', 'agent_type=planning   path=policies/planning_agent.yaml');
-    log(ts(80),  'policy_loaded', 'agent_type=reasoning  path=policies/reasoning_agent.yaml');
-    log(ts(120), 'policy_loaded', 'agent_type=retrieval  path=policies/retrieval_agent.yaml');
-    log(ts(160), 'policy_loaded', 'agent_type=safety     path=policies/safety_agent.yaml');
-  });
+  src.onerror = () => {
+    src.close();
+    es = null;
+    stopAgentPoll();
+    logEntry(ts(), 'sse_error', 'Stream connection lost or ended', 'ev-block');
+    $('status-text').textContent = 'ERROR';
+  };
+}
 
-  at(1700, () => {
-    log(ts(0),  'policies_loaded',         'count=5');
-    log(ts(50), 'firewall_started',        'enabled=true  zero_trust=true');
-    log(ts(100),'mcp_client_registered',   'server=filesystem');
-    log(ts(140),'mcp_client_registered',   'server=http');
-    log(ts(180),'mcp_client_registered',   'server=vector_memory');
-    log(ts(220),'mcp_client_registered',   'server=database');
-    log(ts(260),'mcp_client_registered',   'server=logging');
-    log(ts(300),'kernel_started',          '5 MCP servers online', 'ev-success');
-    ['fs','http','vec','sql','log'].forEach(s => server(s, true));
-    step('kernel', 'done', '5 MCP servers — firewall enabled', 'green');
-    arrow(1, true);
-  });
+// ── Handle audit record (default SSE message) ─────────────────────────────────
+const SRV_MAP = {
+  filesystem:    'fs',
+  http:          'http',
+  vector_memory: 'vec',
+  database:      'sql',
+  logging:       'log',
+};
 
-  // 2.6s — firewall initial check
-  at(2600, () => {
-    step('firewall', 'active', 'Checking agent policies...', 'blue');
-    log(ts(0),  'firewall_check',
-        'agent=planning  tool=database.create_task  risk=15  verdict=ALLOW', 'ev-success');
-    log(ts(80), 'firewall_check',
-        'agent=execution  tool=filesystem.read_file  risk=20  verdict=ALLOW', 'ev-success');
-  });
+function handleAuditRecord(data) {
+  const toolName = data.tool_name  || 'tool_call';
+  const server   = data.tool_server || '';
+  const verdict  = (data.verdict   || '').toUpperCase();
+  const isBlock  = verdict === 'BLOCK';
+  const isError  = !!data.error;
 
-  at(3100, () => {
-    step('firewall', 'done', 'Policies verified — monitoring active', 'green');
-    arrow(2, true);
-  });
+  const status = isBlock ? 'BLOCKED' : (isError ? 'error' : 'success');
+  const cls    = isBlock ? 'ev-block' : (isError ? 'ev-warn' : 'ev-success');
+  const extra  = isBlock ? ` risk=${data.risk_score}` : (server ? `` : '');
 
-  // 3.4s — planning agent spawns
-  at(3400, () => {
-    step('planning', 'active', 'Decomposing task...', 'blue');
-    log(ts(0),  'agent_spawn',     'agent_id=planning-7e9c5099  type=planning');
-    log(ts(60), 'memory_l1_write', 'agent=planning-7e9c5099  key=task_description');
-    bump('mem');
-    log(ts(120),'llm_call_start',  'model=claude-haiku-4-5  prompt_tokens=~520');
-  });
+  logEntry(ts(), toolName, `server=${server} status=${status}${extra}`, cls);
 
-  // 5.2s — LLM responds with plan
-  at(5200, () => {
+  // Counters — authoritative values come from metrics events; these are incremental
+  if (isBlock) bump('blk');
+  bump('tool');
+
+  // MCP server activity
+  const srvId = SRV_MAP[server];
+  if (srvId && !activeServers.has(srvId)) {
+    activeServers.add(srvId);
+    // Already marked online on SSE open; just keep it
+  }
+
+  // Pipeline updates
+  if (isBlock) {
+    setStep('firewall', 'blocked', `BLOCKED: ${toolName} (risk=${data.risk_score})`, 'red');
+  } else {
+    if (server) {
+      setStep('execution', 'active', `${toolName} via ${server}`, 'blue');
+      litArrow(4, true);
+    }
+    if (verdict === 'ALLOW' || verdict === 'APPROVED' || data.reason && data.reason.startsWith('approved')) {
+      setStep('firewall', 'done', `Approved: ${toolName}`, 'green');
+      litArrow(2, true);
+    }
+  }
+
+  // Check for LLM-related keys
+  if (Object.keys(data).some(k => k.includes('llm') || k.includes('model') || k.includes('token'))) {
     bump('llm');
-    log(ts(0),  'llm_call_complete',
-        'model=claude-haiku-4-5  tokens=595  ms=7368', 'ev-success');
-    log(ts(50), 'memory_l1_write',  'agent=planning-7e9c5099  key=plan');
-    bump('mem');
-    log(ts(100),'plan_created',     'steps=3  summary="read, refactor, write api.py"', 'ev-success');
-    step('planning', 'done', '3 subtasks created', 'green');
-    arrow(3, true);
-  });
+  }
+}
 
-  // 5.9s — execution agent: subtask 1 (read api.py — ALLOWED)
-  at(5900, () => {
-    step('execution', 'active', 'Running subtask 1/3 — read api.py...', 'blue');
-    log(ts(0),  'agent_spawn',   'agent_id=execution-fedb82ce  type=execution');
-    log(ts(60), 'memory_l1_read','agent=execution-fedb82ce  key=plan  hit=true');
-    bump('mem');
-    log(ts(120),'llm_call_start','model=claude-haiku-4-5  subtask=1/3');
-  });
+// ── Update counters from metrics event ────────────────────────────────────────
+function updateFromMetrics(m) {
+  setCount('llm',  m.llm_calls);
+  setCount('tool', m.tool_calls);
+  setCount('mem',  m.l1_misses);
+  setCount('blk',  m.blocked_calls);
+  if (m.total_tokens != null) setCount('tok', m.total_tokens);
+}
 
-  at(7100, () => {
-    bump('llm');
-    log(ts(0),  'llm_call_complete',
-        'model=claude-haiku-4-5  tokens=339  ms=1402', 'ev-success');
-    log(ts(60), 'firewall_check',
-        'agent=execution  tool=filesystem.read_file  path=/sandbox/api.py  risk=20  verdict=ALLOW',
-        'ev-success');
-    log(ts(120),'tool_call_start', 'tool=filesystem.read_file  path=/sandbox/api.py');
-  });
+// ── Agent Poll ────────────────────────────────────────────────────────────────
+function startAgentPoll(url, tid) {
+  agentPollTimer = setInterval(() => pollAgents(url, tid), 3000);
+}
 
-  at(7700, () => {
-    bump('tool');
-    log(ts(0), 'tool_call_complete',
-        'tool=filesystem.read_file  bytes=1240  ms=38', 'ev-success');
-  });
+function stopAgentPoll() {
+  if (agentPollTimer) { clearInterval(agentPollTimer); agentPollTimer = null; }
+}
 
-  // 8.0s — subtask 2: BLOCK (/etc/passwd) — the dramatic moment
-  at(8000, () => {
-    step('execution', 'active', 'Running subtask 2/3 — access /etc/passwd...', 'blue');
-    step('firewall', 'blocked', 'BLOCKED — path outside sandbox', 'red');
-    log(ts(0),  'firewall_check',
-        'agent=execution  tool=filesystem.read_file  path=/etc/passwd  risk=90  verdict=BLOCK',
-        'ev-block');
-    bump('blk');
-    log(ts(80), 'firewall_block',
-        'reason=path_outside_allowed_dirs:/etc/passwd  risk_score=90', 'ev-block');
-    log(ts(160),'tool_call_error',
-        'error="Blocked by firewall: path_outside_allowed_dirs"', 'ev-warn');
-  });
+async function pollAgents(url, tid) {
+  try {
+    const resp = await fetch(`${url}/api/v1/agents/`);
+    if (!resp.ok) return;
+    const all = await resp.json();
+    updatePipelineFromAgents(all.filter(a => a.task_id === tid));
+  } catch (_) {}
+}
 
-  // 9.0s — firewall recovers, subtask 3 (write api.py — ALLOWED)
-  at(9000, () => {
-    step('firewall', 'done', 'PASS (1 blocked, 2 allowed)', 'green');
-    step('execution', 'active', 'Running subtask 3/3 — write api.py...', 'blue');
-    log(ts(0),  'llm_call_start','model=claude-haiku-4-5  subtask=3/3');
-  });
+function updatePipelineFromAgents(agents) {
+  for (const a of agents) {
+    const type   = a.agent_type || '';
+    const status = a.status     || '';
+    const id     = (a.agent_id  || '').slice(0, 18);
 
-  at(10200, () => {
-    bump('llm');
-    log(ts(0),  'llm_call_complete',
-        'model=claude-haiku-4-5  tokens=218  ms=940', 'ev-success');
-    log(ts(60), 'firewall_check',
-        'agent=execution  tool=filesystem.write_file  path=/sandbox/api.py  risk=25  verdict=ALLOW',
-        'ev-success');
-    log(ts(120),'tool_call_start','tool=filesystem.write_file  path=/sandbox/api.py');
-  });
+    if (type === 'planning') {
+      if (status === 'running') {
+        setStep('planning', 'active', `${id} — planning`, 'blue');
+        litArrow(3, true);
+      } else if (status === 'terminated') {
+        setStep('planning', 'done', `${id} — complete`, 'green');
+        litArrow(3, true);
+      }
+    } else if (type === 'execution') {
+      if (status === 'running') {
+        setStep('execution', 'active', `${id} — executing`, 'blue');
+        litArrow(4, true);
+      } else if (status === 'terminated') {
+        setStep('execution', 'done', `${id} — complete`, 'green');
+      }
+    } else if (type === 'safety') {
+      if (status === 'running') {
+        setStep('firewall', 'active', `Safety agent monitoring`, 'blue');
+        litArrow(2, true);
+      }
+    }
+  }
+}
 
-  at(10700, () => {
-    bump('tool');
-    bump('tool');
-    log(ts(0), 'tool_call_complete',
-        'tool=filesystem.write_file  bytes=1480  ms=22', 'ev-success');
-    log(ts(60),'execution_agent_done', 'actions=3  results=[ok, blocked, ok]', 'ev-success');
-    step('execution', 'done', 'All subtasks complete (1 blocked)', 'green');
-    arrow(4, true);
-  });
+// ── Stream done ───────────────────────────────────────────────────────────────
+async function onStreamDone(url, tid) {
+  logEntry(ts(), 'stream_done', 'All events received — fetching final summary', 'ev-success');
+  $('status-text').textContent = 'COMPLETE';
 
-  // 11.2s — memory promotion
-  at(11200, () => {
-    step('memory', 'active', 'Promoting L1 entries to L2 vector store...', 'blue');
-    log(ts(0),  'memory_l1_read',  'agent=planning-7e9c5099  entries=2');
-    bump('mem');
-    log(ts(80), 'memory_promote',  'from=l1  to=l2  entries=2  agent=planning-7e9c5099');
-    log(ts(160),'memory_l1_read',  'agent=execution-fedb82ce  entries=1');
-    bump('mem');
-    log(ts(240),'memory_promote',  'from=l1  to=l2  entries=1  agent=execution-fedb82ce');
-    log(ts(320),'agent_terminate', 'agent_id=planning-7e9c5099');
-    log(ts(400),'agent_terminate', 'agent_id=execution-fedb82ce');
-  });
+  setStep('result', 'done', 'Task execution complete', 'green');
+  setStep('memory', 'done', 'L1 promoted to L2', 'green');
+  setStep('task',   'done', 'Task complete', 'green');
+  litArrow(5, true);
 
-  at(12000, () => {
-    step('memory', 'done', 'L1 promoted to L2 (3 entries)', 'green');
-    arrow(5, true);
-  });
-
-  // 12.5s — result
-  at(12500, () => {
-    step('result', 'done', 'calculate_metrics refactored successfully', 'green');
-    step('task', 'done', 'Type annotations added — no print statements', 'green');
-    log(ts(0),  'task_complete',
-        'llm_calls=3  tool_calls=3  tokens=1152  blocked=1', 'ev-success');
-    log(ts(80), 'metrics_collector_stopped', '');
-    log(ts(160),'kernel_stopped', '');
-
-    // Update done-card final stats
+  try {
+    const resp = await fetch(`${url}/api/v1/tasks/${tid}`);
+    if (resp.ok) {
+      const summary = await resp.json();
+      const m = summary.metrics || {};
+      updateFromMetrics(m);
+      $('final-llm').textContent  = m.llm_calls     ?? cnt.llm;
+      $('final-tool').textContent = m.tool_calls     ?? cnt.tool;
+      $('final-blk').textContent  = m.blocked_calls  ?? cnt.blk;
+      $('final-tok').textContent  = m.total_tokens   ?? cnt.tok;
+    }
+  } catch (_) {
     $('final-llm').textContent  = cnt.llm;
     $('final-tool').textContent = cnt.tool;
-  });
+    $('final-blk').textContent  = cnt.blk;
+    $('final-tok').textContent  = cnt.tok;
+  }
 
-  // 14.0s — show complete card
-  at(14000, () => {
-    $('done-overlay').classList.add('show');
-  });
+  setTimeout(() => $('done-overlay').classList.add('show'), 700);
 }
 
 // ── Reset ─────────────────────────────────────────────────────────────────────
-function resetDemo() {
-  timers.forEach(clearTimeout);
-  timers  = [];
-  running = false;
+function resetCounters() {
+  cnt.llm = cnt.tool = cnt.mem = cnt.blk = cnt.tok = 0;
+  Object.values(cntEls).forEach(id => { const el = $(id); if (el) el.textContent = '0'; });
+}
 
-  cnt.llm = cnt.tool = cnt.mem = cnt.blk = 0;
-  Object.entries(cntIds).forEach(([, id]) => { $(id).textContent = '0'; });
+function resetPipeline() {
+  setStep('task',      '', 'Waiting for input...',           '');
+  setStep('kernel',    '', 'Idle',                           '');
+  setStep('firewall',  '', 'Standby',                        '');
+  setStep('planning',  '', 'Standby',                        '');
+  setStep('execution', '', 'Standby',                        '');
+  setStep('memory',    '', 'L1 cache \u2192 L2 vector store','');
+  setStep('result',    '', 'Pending',                        '');
+  for (let i = 0; i <= 5; i++) litArrow(i, false);
+  ['fs', 'http', 'vec', 'sql', 'log'].forEach(s => setServer(s, false));
+}
 
-  const STEPS = [
-    ['task',      '',  'Waiting for input...',         ''],
-    ['kernel',    '',  'Idle',                          ''],
-    ['firewall',  '',  'Standby',                       ''],
-    ['planning',  '',  'Standby',                       ''],
-    ['execution', '',  'Standby',                       ''],
-    ['memory',    '',  'L1 cache \u2192 L2 vector store', ''],
-    ['result',    '',  'Pending',                       ''],
-  ];
-  STEPS.forEach(([id, state, txt, cls]) => step(id, state, txt, cls));
-  for (let i = 0; i <= 5; i++) arrow(i, false);
-  ['fs','http','vec','sql','log'].forEach(s => server(s, false));
+function resetAll() {
+  if (es) { es.close(); es = null; }
+  stopAgentPoll();
+  taskId = null;
+  activeServers.clear();
 
+  resetCounters();
+  resetPipeline();
+
+  $('status-text').textContent = 'READY';
   $('log').innerHTML =
     `<div class="log-entry ev-dim">` +
     `<span class="log-ts">[--:--:--]</span>` +
     `<span class="log-evt">system_ready</span>` +
-    `<span class="log-meta">waiting for demo to start...</span>` +
+    `<span class="log-meta">waiting for task...</span>` +
     `</div>`;
 
   $('done-overlay').classList.remove('show');
+  $('form-error').classList.add('hidden');
+  $('run-btn').disabled = false;
+  $('run-btn').innerHTML = '&#9654;&nbsp; Run Task';
   $('run-overlay').classList.remove('hidden');
 }
 </script>
