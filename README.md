@@ -164,27 +164,6 @@ max_risk_score: 70
 
 ---
 
-## Research: Constraint Drift
-
-A concrete problem emerged from running AgentOS on long tasks: agents gradually lose alignment with their original constraints as conversation history grows. The `experiments/` folder contains a reproducible experiment that measures this drift and a trained MLP policy that reduces it.
-
-```bash
-python -m experiments.drift.drift_experiment --turns 15 --collect-runs 3 --guided-runs 3 --epochs 50
-```
-
-Results from the included experiment:
-
-```
-Mode             Runs  Mean Drift  Std Drift  Mean Violations
--------------------------------------------------------------
-Baseline            3       0.143      0.000              1.0
-Policy-guided       3       0.095      0.083              0.7
--------------------------------------------------------------
-Drift reduction: 33.3%
-```
-
----
-
 ## Tests
 
 ```bash

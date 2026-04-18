@@ -1,9 +1,0 @@
-{
-  "sequential_duration_s": 12.205,
-  "parallel_duration_s": 1.962,
-  "speedup_ratio": 6.22,
-  "isolation_verified": true,
-  "isolation_failures": [],
-  "total_tool_calls": 0,
-  "total_llm_calls": 5
-}
