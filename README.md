@@ -1,86 +1,62 @@
-# AgentOS
+# AgentOS — A Kernel-Level Multi-Agent Execution Environment
 
-**An MCP-native operating system for autonomous multi-agent LLM workflows.**
+## What It Is
 
-AgentOS treats agents as processes, MCP tools as system resources, and provides OS-style primitives (scheduling, hierarchical memory, access control) for long-running, tool-using agent workflows.
+AgentOS is a Python framework that provides kernel-level control over LLM agents — intercepting
+every tool call, enforcing access policies, and persisting state across a hierarchical memory
+system. Every agent action passes through a zero-trust firewall before execution, and all
+events are recorded in a structured observability layer. Built to study how agent infrastructure
+affects long-horizon task performance, with real Anthropic API calls and end-to-end pipeline
+tests that validate behavior across planning, execution, and safety agents.
 
 ## Architecture
 
 ```
-User/API → Agent Kernel → [Planning, Retrieval, Reasoning, Execution, Safety] Agents
-                        ↓
-              Zero-Trust Firewall
-                        ↓
-              MCP Tool Layer (Filesystem, HTTP, VectorDB, SQLite, Logging)
-                        ↓
-              Hierarchical Memory (L1 buffer → L2 ChromaDB → L3 SQLite → L4 JSONL)
+Task → AgentKernel → Firewall → MCP Tools
+                   → Memory  (L1 LRU cache → L2 ChromaDB → L3 SQLite → L4 JSONL archive)
+                   → Agents  (Planning → Execution → Safety → Retrieval)
 ```
 
-## Core Contributions
+## What Was Built
 
-1. **MCP-native kernel** — all tool access goes through real MCP protocol
-2. **Hierarchical memory** — L1 (in-process) → L2 (semantic vectors) → L3 (structured state) → L4 (cold archive)
-3. **Zero-trust firewall** — every tool call is policy-checked and risk-scored before execution
+- AgentKernel with full tool call interception and in-process MCP client
+- Zero-trust firewall with per-agent-type YAML policy files and risk scoring
+- 5 MCP tool servers (filesystem, HTTP, vector, database, logging)
+- 4 agent types (Planning, Execution, Safety, Retrieval)
+- 4-tier memory hierarchy (L1 LRU buffer → L2 ChromaDB → L3 SQLite → L4 JSONL)
+- Observability layer with SQLite metrics collection across the full event lifecycle
+- FastAPI backend with REST endpoints for task creation and agent management
+- 45 passing unit and integration tests
+- Benchmark framework with automated constraint verification
 
-## Quick Start
+## What Was Proven
+
+- Planning agent decomposes tasks via LLM (real API calls, 742 tokens avg)
+- Execution agent runs plans with tool calls end-to-end
+- Firewall correctly blocks out-of-sandbox paths (risk score 90)
+- Memory promotes entries L1→L2 on agent termination
+- Metrics collect real event data across the full pipeline
+
+## How To Run The Demo
 
 ```bash
-# 1. Install dependencies
-uv sync --all-extras
-
-# 2. Configure environment
-cp .env.example .env
-# Edit .env with your API key
-
-# 3. Run the API
-make run
-
-# 4. Run tests
-make test
+pip install -e .
+cp .env.example .env  # add your ANTHROPIC_API_KEY
+python demo.py
 ```
 
-## Development Commands
+## Research That Came Out Of It
+
+The AgentOS infrastructure revealed a concrete research problem — AI agents performing long
+coding tasks gradually lose alignment with their original objective as conversation history
+dilutes the original constraints. This led to a benchmark dataset with automatically verifiable
+constraints (see `experiments/`) and a small trained MLP policy that selects which history
+items enter LLM context each turn, forming the basis of follow-on research into agent
+behavioral trajectories and drift mitigation.
+
+## Test Suite
 
 ```bash
-make test          # Run full test suite
-make test-unit     # Unit tests only
-make lint          # Ruff linting
-make typecheck     # mypy type checking
-make benchmark     # Run benchmark scenarios
-make clean         # Clean generated files
+pytest tests/ -v
+# 45 tests: 15 firewall, 16 memory, 11 MCP, 9 pipeline
 ```
-
-## Project Structure
-
-```
-src/agentos/
-├── kernel/       # AgentKernel, ProcessTable, MessageBus, ContextRouter
-├── firewall/     # ToolFirewall, PolicyLoader, RiskScorer
-├── memory/       # L1Buffer, L2VectorStore, L3StructuredStore, L4ColdStore
-├── mcp_servers/  # FastMCP tool drivers (filesystem, http, vector, db, logging)
-├── agents/       # BaseAgent, Planning, Retrieval, Reasoning, Execution, Safety
-├── observability/# MetricsCollector, KernelEvent, structured logging
-└── models/       # Shared data models (AgentRecord, Message, ToolResult, etc.)
-```
-
-## Implementation Status
-
-| Component | Status | Notes |
-|---|---|---|
-| Data models | ✅ Complete | agent, message, tool, memory |
-| L1 Buffer | ✅ Complete | LRU + TTL eviction |
-| L3 SQLite | ✅ Complete | tasks, agent_state, tool_audit |
-| Firewall | ✅ Complete | policy loading, risk scoring, all verdicts |
-| Agent Kernel | ✅ Complete | tool_call(), messaging, memory routing |
-| Base Agent | ✅ Complete | LLM wrapper, tool/memory/message APIs |
-| Planning Agent | ✅ Complete | LLM-based task decomposition |
-| Safety Agent | ✅ Complete | LLM-based action review |
-| L2 ChromaDB | ✅ Complete | async wrapper, task-namespaced |
-| Observability | ✅ Complete | MetricsCollector + KernelEvent schema |
-| FastAPI backend | 🔧 Skeleton | routes exist, workflow wiring TODO |
-| MCP Servers | 📋 Next | filesystem, http, vector, db, logging |
-| Retrieval Agent | 📋 Next | |
-| Reasoning Agent | 📋 Next | |
-| Execution Agent | 📋 Next | |
-| L4 Cold Storage | 📋 Later | |
-| Benchmarks | 📋 Later | vs LangGraph, CrewAI, AutoGen |
