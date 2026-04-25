@@ -1,0 +1,23 @@
+John Mitchell
+Email: john.mitchell@email.com | Phone: (555) 234-5678
+
+OBJECTIVE
+Looking for a software job where I can use my skills.
+
+EXPERIENCE
+Software Developer - TechCorp (2021-Present)
+- Worked on backend systems
+- Fixed bugs
+- Helped with database stuff
+- Did some Python coding
+
+Junior Developer - StartupXYZ (2019-2021)
+- Wrote code for web apps
+- Attended meetings
+- Learned new technologies
+
+EDUCATION
+B.S. Computer Science - State University (2019)
+
+SKILLS
+Python, JavaScript, SQL, Git, some AWS

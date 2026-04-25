@@ -14,11 +14,17 @@ dist/
 build/
 .venv/
 
-# Data (generated at runtime — do not commit)
+# Runtime data
 data/db/
 data/vector/
 data/cold/
-data/sandbox/
+data/agentos.log
+demo/agentos.log
+logs/
+
+# Sandbox runtime files
+data/sandbox/secret.env
+data/sandbox/notes_summary.md
 
 # IDE
 .vscode/

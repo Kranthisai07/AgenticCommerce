@@ -1,0 +1,12 @@
+{
+  "app_name": "AgentOS Demo",
+  "version": "1.0",
+  "debug": true,
+  "max_retries": 3,
+  "timeout_seconds": 30,
+  "database": {
+    "host": "localhost",
+    "port": 5432,
+    "name": "agentdb"
+  }
+}
