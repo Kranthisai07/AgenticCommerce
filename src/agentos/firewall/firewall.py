@@ -12,12 +12,13 @@ Every check() call is logged to the audit trail.
 from __future__ import annotations
 
 import time
+from collections import defaultdict, deque
 from pathlib import Path
 from typing import Any
 
 import structlog
 
-from agentos.firewall.policy_loader import PolicyLoader
+from agentos.firewall.policy_loader import AgentPolicy, PolicyLoader
 from agentos.firewall.risk_scorer import RiskScorer
 from agentos.models.tool import FirewallDecision, FirewallVerdict, score_to_risk_level
 
@@ -33,10 +34,26 @@ class ToolFirewall:
     2. Check explicit block list
     3. Check allowlist (deny if not listed)
     4. Check tool-server-specific constraints (path restrictions, domain allowlist)
-    5. Compute risk score
-    6. Verdict: LOW/MEDIUM → APPROVE, HIGH → PENDING (Safety review), CRITICAL → BLOCK
-    7. Log everything
+    5. Rate-limit check (sliding window per agent_type × rate_key)
+    6. Compute risk score
+    7. Verdict: LOW/MEDIUM → APPROVE, HIGH → PENDING (Safety review), CRITICAL → BLOCK
+    8. Log everything
     """
+
+    # Maps (tool_server, tool_name) → rate-limit key declared in YAML policy.
+    _RATE_KEY_BY_TOOL: dict[tuple[str, str], str] = {
+        ("filesystem", "write_file"): "file_writes_per_minute",
+        ("filesystem", "move_file"):  "file_writes_per_minute",
+        ("http", "http_get"):         "http_requests_per_minute",
+        ("http", "http_post"):        "http_requests_per_minute",
+    }
+
+    # Window in seconds parsed from the rate-limit key suffix.
+    _WINDOW_BY_SUFFIX: dict[str, int] = {
+        "_per_second": 1,
+        "_per_minute": 60,
+        "_per_hour":   3600,
+    }
 
     def __init__(
         self,
@@ -49,6 +66,9 @@ class ToolFirewall:
         self._check_count = 0
         self._block_count = 0
         self._pending_count = 0
+        self._throttled_count = 0
+        # Sliding-window rate limit buckets: (agent_type, rate_key) → timestamps
+        self._rate_buckets: dict[tuple[str, str], deque[float]] = defaultdict(deque)
 
     def start(self) -> None:
         self._policy_loader.load_all()
@@ -115,6 +135,24 @@ class ToolFirewall:
         if constraint_result is not None:
             self._block_count += 1
             return constraint_result
+
+        # ── Step 3.5: Rate limit ──────────────────────────────────────────────
+        rate_decision = self._check_rate_limit(
+            agent_type=agent_type,
+            tool_server=tool_server,
+            tool_name=tool_name,
+            policy=policy,
+        )
+        if rate_decision is not None:
+            self._block_count += 1
+            logger.warning(
+                "rate_limit_block",
+                agent_id=agent_id,
+                agent_type=agent_type,
+                tool=f"{tool_server}.{tool_name}",
+                reason=rate_decision.reason,
+            )
+            return rate_decision
 
         # ── Step 4: Risk scoring ──────────────────────────────────────────────
         scoring = self._scorer.score(tool_server, tool_name, args)
@@ -196,6 +234,58 @@ class ToolFirewall:
 
         return None
 
+    def _check_rate_limit(
+        self,
+        agent_type: str,
+        tool_server: str,
+        tool_name: str,
+        policy: AgentPolicy,
+    ) -> FirewallDecision | None:
+        """
+        Sliding-window rate limiter (Step 3.5 of check()).
+
+        Returns a BLOCK decision if the agent has exceeded the per-window limit
+        configured in its YAML policy for this tool category, otherwise None.
+        Successful (under-limit) calls record their timestamp in the bucket.
+        """
+        rate_key = self._RATE_KEY_BY_TOOL.get((tool_server, tool_name))
+        if not rate_key:
+            return None  # tool not subject to rate limiting
+
+        limit = policy.get_rate_limit(rate_key)
+        if limit is None or limit <= 0:
+            return None  # no limit configured for this agent type
+
+        # Determine window size from the key suffix; default to one minute.
+        window = 60
+        for suffix, seconds in self._WINDOW_BY_SUFFIX.items():
+            if rate_key.endswith(suffix):
+                window = seconds
+                break
+
+        bucket_key = (agent_type, rate_key)
+        bucket = self._rate_buckets[bucket_key]
+        now = time.time()
+
+        # Evict timestamps that have aged out of the sliding window.
+        while bucket and bucket[0] < now - window:
+            bucket.popleft()
+
+        if len(bucket) >= limit:
+            self._throttled_count += 1
+            reason = f"rate_limit_exceeded:{rate_key}:{limit}/{window}s"
+            return FirewallDecision(
+                verdict=FirewallVerdict.BLOCK,
+                risk_score=100,
+                risk_level=score_to_risk_level(100),
+                reason=reason,
+                policy_rule="rate_limits",
+            )
+
+        # Under limit — record this call.
+        bucket.append(now)
+        return None
+
     @property
     def stats(self) -> dict:
         return {
@@ -204,4 +294,5 @@ class ToolFirewall:
             "pending": self._pending_count,
             "approved": self._check_count - self._block_count - self._pending_count,
             "block_rate": self._block_count / max(1, self._check_count),
+            "throttled": self._throttled_count,
         }
